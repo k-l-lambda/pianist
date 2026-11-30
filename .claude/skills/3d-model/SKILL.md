@@ -130,6 +130,23 @@ shows otherwise.
 - The runtime (`src/luminara.js` `finish()`) replaces each pack material by its own, chosen by
   `extras.look`.
 
+## Related skills
+
+`related-skills.md` in this folder covers three outside skills: what each is good for, how to use it
+here, and what not to take from it.
+
+- **img2threejs**: fitting a camera to a reference (LM), fitting a few parameters to an image
+  (coordinate descent), and the detail-inventory pass process.
+- **cutaway**:
+  - hard-surface helpers: `plate()` with normal-lean edge highlights and the `sweepX()` lathe;
+  - lacquer and glass material recipes, `polygonOffset` films, a neutral product studio;
+  - numeric checklists with NEVER lines, a global metric against the reference, and a stop for
+    the user after round 2.
+- **nano-banana-pro-prompts**: a prompt library. For the seedream photos it shows how to split
+  prompts into fields, write framing as hard rules, prohibit softbox reflections (they bake into
+  TRELLIS vertex colour), ask for near-albedo high-key light, name a focal length, and use
+  multi-view sheets.
+
 ## Gotchas
 
 - glTF images are **not flipped** (`flipY` false): v points down the image. To map a photo onto a
