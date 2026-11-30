@@ -507,7 +507,7 @@ export function buildGrand( M, { lidAngle = 34 } = {} ) {
 
 		// front belly rail closing the case under the display (kept below its face: at 0.84 m its
 		// top edge stood out of the screen as a ridge across the middle)
-		group.add( mesh( woodBox( v3( - HALF_W, RIM_BOTTOM, FRONT_Z - RIM_T ), v3( HALF_W, 0.78, FRONT_Z ), { noUV: true } ), BASE ) );
+		group.add( mesh( woodBox( v3( - HALF_W, RIM_BOTTOM, FRONT_Z - RIM_T ), v3( HALF_W, 0.78, FRONT_Z ), { noUV: true, radius: 0.003 } ), BASE ) );
 
 		// side boards: one board per side between the display's end and the case side (Fig. 6:
 		// a strip the display abuts), from the front of the keyboard back to the rim. Its top
@@ -528,12 +528,19 @@ export function buildGrand( M, { lidAngle = 34 } = {} ) {
 		const prof = new THREE.Shape( pts );
 		for ( const sx of [ - 1, 1 ] ) {
 
-			const w = HALF_W - SCREEN_EDGE_X;
-			const g = new THREE.ExtrudeGeometry( prof, { depth: w, bevelEnabled: false } );
+			// (cutaway's plate(): a 1.5 mm round on the board's own edges, its border normals leaning
+			// toward them, so the lacquer draws a thin, even highlight along the front end and the top
+			// edge instead of a hard aliased line where the faces meet at 90°)
+			const w = HALF_W - SCREEN_EDGE_X, BT = 0.0015;
+			const g = new THREE.ExtrudeGeometry( prof, { depth: w - 2 * BT, bevelEnabled: true, bevelThickness: BT, bevelSize: BT, bevelOffset: - BT, bevelSegments: 2, curveSegments: 24 } ).toNonIndexed();
+			g.deleteAttribute( 'normal' );
+			g.translate( 0, 0, BT );
+			const pos = g.attributes.position, ez = new Float32Array( pos.count );
+			for ( let i = 0; i < pos.count; ++ i ) ez[ i ] = pos.getZ( i );
 			// shape (z, y) on the xy plane, extruded along +z -> rotate so x <- extrusion
 			g.rotateY( - Math.PI / 2 );			// shape x -> world z, extrusion -> world -x
 			g.translate( sx < 0 ? - HALF_W + w : HALF_W, 0, 0 );
-			group.add( mesh( boxProjectUV( g.toNonIndexed() ), M.case ) );
+			group.add( mesh( boxProjectUV( bevelNormals( g, ez, w, BT ) ), M.case ) );
 
 		}
 
@@ -1428,7 +1435,7 @@ export function buildGrand( M, { lidAngle = 34 } = {} ) {
 		// keybed + keyslip
 		// key bed: top slab behind the keyslip, its front face hidden behind the keyslip
 		group.add( mesh( woodBox( v3( - 0.66, 0.655, - 0.25 ), v3( 0.66, 0.685, 0 ), { noUV: true } ), M.keybed ) );
-		group.add( mesh( woodBox( v3( - 0.66, FRONT_BOTTOM, - 0.25 ), v3( 0.66, 0.655, - 0.012 ), { noUV: true } ), M.case ) );
+		group.add( mesh( woodBox( v3( - 0.66, FRONT_BOTTOM, - 0.25 ), v3( 0.66, 0.655, - 0.012 ), { noUV: true, radius: 0.002 } ), M.case ) );		// (its long front edge is in the open under the keys: a 2 mm round, so the lacquer catches a line there)
 		group.add( mesh( woodBox( v3( - SCREEN_EDGE_X, 0.655, - 0.01 ), v3( SCREEN_EDGE_X, 0.705, KEY_FRONT_Z ), { noUV: true, radius: 0.004 } ), M.case ) );
 		// key blocks: flat, level with the white key tops (USD834638 Figs. 1, 4/5), between the
 		// keys and the side boards, from the key slip back to the display
