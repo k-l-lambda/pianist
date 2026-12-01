@@ -39,7 +39,7 @@ const R = LUMINARA.radius, BAY = 2 * Math.PI / LUMINARA.bays;
 // flat panel; a window goes through)
 const OPENINGS = {
 	window: { shape: 'circle', a: 1.66, yc: 1.95, depth: 0.6 },		// (as big as its old rolled frame's outer edge: from just above the skirting almost to the cornice, almost to the pilasters; deep: the wall's thickness)
-	shelves: { shape: 'rect', a: 1.36, y0: 0.32, y1: 3.0, rc: 0.4, rcBottom: 0.06, depth: 0.6 },		// (built-in, as the close-ups: a cabinet below, two shelves above in two columns, the arch's space over them; its top corners round, its foot's barely)
+	shelves: { shape: 'rect', a: 0.86, y0: 0.32, y1: 3.3, rc: 0.36, rcBottom: 0.04, depth: 0.7, shelves: 2, cab: 1.02, gap: [ 0.516, 0.564 ], doors: 5, cove: 0.05 },		// (1.2 × the close-up's measured: 1.72 m wide, its levels 0.52 / 0.56; its edge a concave cove into the wall, no moulding)		// (the levels' spacing and the cabinet's height: a camera fitted to the close-up, LM, its residuals)		// (built-in, as the close-up 22a45a68: a flat top, its corners gently rounded (~0.25-0.3 m, its left half), not an arch; a cabinet below)
 	pipes: { shape: 'arch', a: 0.62, y0: 0.5, yS: 2.3, depth: 0.32 },		// (a row of lit pipes, as an organ's)
 	clef: { shape: 'none' },		// (the clef and its staff: a light on the wall)
 	curtain: { shape: 'arch', a: 1.12, y0: 0.2, yS: 2.25, depth: 0.32 },		// (a curtain of light: a pleated curtain, lit tubes of falling lengths before it)
@@ -53,9 +53,9 @@ const OPENINGS = {
 // shelving beside it wide (its room given to the shelving); from the doors' (centred on φ 0) round
 const BAYS = [
 	[ 'door', 37.2 ], [ 'plain', 37.2 ], [ 'pipes', 37.2 ], [ 'window', 30 ],		// (window R at 108)
-	[ 'shelves', 28, { a: 1.51, shelves: 3 } ],		// (three shelves across, evenly up from the cabinet: four levels ~0.46 m apart)
+	[ 'shelves', 28 ],		// (the close-up's proportions, measured off it: its shelves' width over their spacing 3.2 (726 / 228 px); the arch over the top one)
 	[ 'curtain', 14, { a: 0.65 } ], [ 'window', 30 ], [ 'clef', 18 ],		// (window M at 180)
-	[ 'shelves', 24, { a: 1.27, shelves: 3 } ],
+	[ 'shelves', 24 ],
 	[ 'window', 30 ], [ 'pipes', 37.2 ], [ 'plain', 37.2 ],		// (window L at 252: the three windows 72° apart)
 ];
 /** Each bay's centre and its edges (rad), from BAYS' widths. */
@@ -118,21 +118,20 @@ const ON_SIDEBOARD = [ [ 'table-lamp', 0.74, 0 ], [ 'ceramic-vase', - 0.66, 0 ],
 // each column's shelves, bottom up): ornaments [ node, x in it (-1..1), turn ]. Every ornament model once in the room
 // (here, the sideboard, the tables: _build warns of a second use and leaves it out)
 // how far each shelving's ornaments stray from an even layout (1: as drawn, 0: even)
-const SHELVING_JITTER = { 1: 1, 2: 0.4 };
+const SHELVING_JITTER = { 1: 0.25, 2: 0.25 };
 const SHELVING = {
 	// per level, the cabinet's top first, then the shelves bottom up: [ node, turn (deg) ], left to right, spread
-	// evenly across the level (the tallest low, where the level is free above; the short ones on the top shelf)
+	// evenly across the level. As the close-up 22a45a68: its left half shelving 1, its right half shelving 2 (the
+	// models we have for what it shows; the rest of the old shelves' ornaments left out: three levels, not four)
 	1: [		// (shelving 1, by window L)
-		[ [ 'loop-sculpture', 0 ], [ 'jewelry-box', 10 ], [ 'pothos', 0 ], [ 'gold-star', 0 ] ],
-		[ [ 'books-grey', 0 ], [ 'hourglass', 0 ], [ 'crystal-ball', 0 ], [ 'figurine', - 20 ] ],
-		[ [ 'shell', 20 ], [ 'picture', 0 ], [ 'brass-globe', 0 ], [ 'carousel', 0 ] ],		// (the carousel music box: third level up, at the right)
-		[ [ 'perfume', - 15 ], [ 'crystal-gem', 0 ], [ 'armillary', 0 ] ],
+		[ [ 'books-grey', 0 ], [ 'hourglass', 0 ], [ 'loop-sculpture', 0 ], [ 'gold-star', 0 ] ],
+		[ [ 'astronaut', 20 ], [ 'crystal-note', 0 ], [ 'books-gold', 0 ], [ 'armillary', 0 ] ],
+		[ [ 'carousel', 0 ], [ 'picture', 0 ], [ 'cloche', 0 ], [ 'pothos', 0 ] ],
 	],
 	2: [		// (shelving 2, by window R)
-		[ [ 'mushroom-lamp', 0 ], [ 'headphones', 15 ], [ 'cloche', 0 ], [ 'roses', 0 ] ],
-		[ [ 'books-gold', 0 ], [ 'astronaut', 20 ], [ 'diffuser', 0 ], [ 'olive-vase', 0 ] ],
-		[ [ 'metronome', 0 ], [ 'crystal-note', 0 ], [ 'vinyl', 12 ], [ 'radio', 0 ] ],
-		[ [ 'clock', - 10 ], [ 'whale-tail', 20 ], [ 'coral-tree', 0 ] ],
+		[ [ 'radio', 0 ], [ 'coral-tree', 0 ], [ 'mushroom-lamp', 0 ] ],
+		[ [ 'vinyl', 8 ], [ 'headphones', - 32 ], [ 'diffuser', 0 ], [ 'crystal-ball', 0 ] ],
+		[ [ 'roses', 0 ], [ 'metronome', 0 ], [ 'whale-tail', 20 ] ],
 	],
 };
 // the shelves' ornaments' sizes over the pack's (tools/luminara-asset.mjs SIZE), as the close-ups': the tall ones
@@ -158,13 +157,17 @@ const BOOK_ROWS = {
 // walls' ornament; ledFloor), the windows' outside one of four hours (`outside`; the probe sees it).
 // Neutral white (about 4000 K) by day and at the blue hour, warm (2700-3000 K) at night. Bloom faint (a bright room: more reads overexposed). ACES keeps the contrast.
 // The windows lead: their sky bright, the room's own light in the bake scaled by `bakeInterior` (the day's most).
+// (the shelvings' light, `shelf`, `arch` (their back's edge, × shelf) and `shelfColor`: fitted to the close-up 22a45a68
+// at a camera fitted to it, tools/luminara-shelf-fit.mjs (Afternoon, the shelving at 1.2 × the close-up's: shelf 0.675, its band 0.5 (bounded ≥ 0.5: a strip under each shelf), arch
+// 0.47 (bounded ≤ 0.5: the edge's light faint), shelfFill 8.75 (the niche's fill: the room's light bounced in), #ff9447; the
+// others scaled as before))
 export const LUMINARA_PRESETS = {
-	'Afternoon': { skyHdr: 6, skySat: 2.8, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.55, shelf: 1.0, outside: 'day', sky: 1.6, cove: 1.6, coveColor: '#ffe8cc', dome: 130, downColor: '#fff1e2', sconce: 5, sconceColor: '#fff0dc', niche: 1.0, nicheColor: '#ffe4c2', led: 12, ledWall: 2.8, ledFloor: 1.1, ledColor: '#ffe9cf', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.75, exposure: 0.56, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
-	'Golden hour': { skyHdr: 3.56, skySat: 1, sunCore: 10, sun: 16, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 1.1, outside: 'sunset', sky: 1.6, cove: 1.5, coveColor: '#ffdcb0', dome: 100, downColor: '#ffe2c2', sconce: 4.6, sconceColor: '#ffe4c4', niche: 1.1, nicheColor: '#ffd6a8', led: 13, ledWall: 3, ledFloor: 1.2, ledColor: '#ffdcb2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.7, exposure: 0.58, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
-	'Blue hour': { skyHdr: 4, skySat: 1, sunCore: 1, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 1.2, outside: 'dusk', sky: 1.5, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, cove: 1.1, coveColor: '#fff0e0', dome: 70, downColor: '#fff5ec', sconce: 3.3, sconceColor: '#fff3e6', niche: 0.65, nicheColor: '#ffecd6', led: 8, ledWall: 1.8, ledFloor: 0.7, ledColor: '#fff1e2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.62, exposure: 0.6, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
-	'Night': { skyHdr: 4.22, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.85, shelf: 1.3, outside: 'night', sky: 0.5, moon: 1, moonLight: 0.7, stars: 1, clouds: 0.55, cove: 2.2, coveColor: '#ffc283', dome: 140, downColor: '#ffcd95', sconce: 6.5, sconceColor: '#ffd6a4', niche: 1.3, nicheColor: '#ffc07a', led: 15, ledWall: 3.4, ledFloor: 1.4, ledColor: '#ffc283', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.55, exposure: 0.62, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
+	'Afternoon': { skyHdr: 6, skySat: 2.8, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.55, shelf: 0.675, shelfBand: 0.5, arch: 0.47, shelfFill: 8.75, shelfColor: '#ff9447', outside: 'day', sky: 1.6, cove: 1.6, coveColor: '#ffe8cc', dome: 130, downColor: '#fff1e2', sconce: 5, sconceColor: '#fff0dc', niche: 1.0, nicheColor: '#ffe4c2', led: 12, ledWall: 2.8, ledFloor: 1.1, ledColor: '#ffe9cf', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.75, exposure: 0.56, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
+	'Golden hour': { skyHdr: 3.56, skySat: 1, sunCore: 10, sun: 16, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.743, shelfBand: 0.5, arch: 0.47, shelfFill: 9.625, shelfColor: '#ff8f40', outside: 'sunset', sky: 1.6, cove: 1.5, coveColor: '#ffdcb0', dome: 100, downColor: '#ffe2c2', sconce: 4.6, sconceColor: '#ffe4c4', niche: 1.1, nicheColor: '#ffd6a8', led: 13, ledWall: 3, ledFloor: 1.2, ledColor: '#ffdcb2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.7, exposure: 0.58, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
+	'Blue hour': { skyHdr: 4, skySat: 1, sunCore: 1, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.81, shelfBand: 0.5, arch: 0.47, shelfFill: 10.5, shelfColor: '#ffa865', outside: 'dusk', sky: 1.5, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, cove: 1.1, coveColor: '#fff0e0', dome: 70, downColor: '#fff5ec', sconce: 3.3, sconceColor: '#fff3e6', niche: 0.65, nicheColor: '#ffecd6', led: 8, ledWall: 1.8, ledFloor: 0.7, ledColor: '#fff1e2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.62, exposure: 0.6, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
+	'Night': { skyHdr: 4.22, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.85, shelf: 0.878, shelfBand: 0.5, arch: 0.47, shelfFill: 11.375, shelfColor: '#ff8a3a', outside: 'night', sky: 0.5, moon: 1, moonLight: 0.7, stars: 1, clouds: 0.55, cove: 2.2, coveColor: '#ffc283', dome: 140, downColor: '#ffcd95', sconce: 6.5, sconceColor: '#ffd6a4', niche: 1.3, nicheColor: '#ffc07a', led: 15, ledWall: 3.4, ledFloor: 1.4, ledColor: '#ffc283', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.55, exposure: 0.62, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
 	// the house down, the piano under a single spot from the dome's crown
-	'Recital': { skyHdr: 6, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.9, shelf: 0.09, outside: 'night', sky: 0.72, moon: 0.8, moonLight: 1.4, stars: 0.8, clouds: 0.55, cove: 0.1, coveColor: '#e3e9ff', dome: 0, downColor: '#e0e8ff', sconce: 0.32, sconceColor: '#dee7ff', niche: 0.08, nicheColor: '#e4eaff', led: 0.8, ledWall: 0.22, ledFloor: 0.1, ledColor: '#e3e9ff', top: 420, topColor: '#ffd09a', topAngle: 15, env: 0.3, exposure: 0.62, tone: 'ACES', saturation: 1.05, bloom: 0.12, bloomThreshold: 8 },
+	'Recital': { skyHdr: 6, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.9, shelf: 0.061, shelfBand: 0.5, arch: 0.47, shelfFill: 0.787, outside: 'night', sky: 0.72, moon: 0.8, moonLight: 1.4, stars: 0.8, clouds: 0.55, cove: 0.1, coveColor: '#e3e9ff', dome: 0, downColor: '#e0e8ff', sconce: 0.32, sconceColor: '#dee7ff', niche: 0.08, nicheColor: '#e4eaff', led: 0.8, ledWall: 0.22, ledFloor: 0.1, ledColor: '#e3e9ff', top: 420, topColor: '#ffd09a', topAngle: 15, env: 0.3, exposure: 0.62, tone: 'ACES', saturation: 1.05, bloom: 0.12, bloomThreshold: 8 },
 };
 export const LUMINARA_DEFAULT = 'Afternoon';
 export const LUMINARA_OUTSIDE = [ 'day', 'sunset', 'dusk', 'night' ];
@@ -744,7 +747,7 @@ function goldRecord( segU, dark = false ) {		// (dark: a black vinyl one, its la
 	const AN = 256, ad = new Uint8Array( 4 * AN );
 	for ( let j = 0; j < AN; ++ j ) { const v = j / ( AN - 1 ), band = Math.abs( Math.sin( v * Math.PI * 6 ) ); ad.set( [ 255, 128, Math.round( 255 * ( 0.35 + 0.65 * Math.min( 1, band * 1.6 ) ) ), 255 ], 4 * j ); }
 	const am = new THREE.DataTexture( ad, 1, AN ); am.wrapS = THREE.RepeatWrapping; am.magFilter = am.minFilter = THREE.LinearFilter; am.needsUpdate = true;
-	const gold = dark ? new THREE.MeshPhysicalMaterial( { color: '#0a0a0b', metalness: 0, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.12, anisotropy: 1, anisotropyRotation: 0, anisotropyMap: am, side: THREE.DoubleSide } )
+	const gold = dark ? new THREE.MeshPhysicalMaterial( { color: '#0a0a0b', metalness: 0, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.35, anisotropy: 1, anisotropyRotation: 0, anisotropyMap: am, side: THREE.DoubleSide } )
 		: new THREE.MeshPhysicalMaterial( { color: '#e3b864', metalness: 1, roughness: 0.22, anisotropy: 1, anisotropyRotation: 0, anisotropyMap: am, side: THREE.DoubleSide } );
 	const label = new THREE.MeshPhysicalMaterial( dark ? { color: '#d6a95c', metalness: 1, roughness: 0.35 } : { color: '#c9a25a', metalness: 0.85, roughness: 0.55 } );
 	const brass = new THREE.MeshPhysicalMaterial( { color: '#d6a95c', metalness: 1, roughness: 0.3 } );
@@ -759,6 +762,143 @@ function goldRecord( segU, dark = false ) {		// (dark: a black vinyl one, its la
 	const stand = ( g, x = 0, y = 0, z = 0 ) => { const o = new THREE.Mesh( g.translate( x, y, z ), brass ); o.castShadow = o.receiveShadow = true; group.add( o ); };
 	stand( new RoundedBoxGeometry( 0.16, base, 0.07, 2, 0.006 ), 0, base / 2, - 0.01 );
 	stand( new THREE.CylinderGeometry( 0.004, 0.004, 0.2, 8 ).rotateX( 0.45 ), 0, base + 0.08, - 0.075 );
+	return group;
+
+}
+
+/** A closed loop of a rounded rectangle (a across, b up; corner radius r), counter-clockwise: a sweep's cross-section. */
+function rrectLoop( a, b, r, n = 4 ) {
+
+	const out = [], cx = a / 2 - r, cy = b / 2 - r;
+	for ( const [ sx, sy, q0 ] of [ [ 1, 1, 0 ], [ - 1, 1, 0.5 ], [ - 1, - 1, 1 ], [ 1, - 1, 1.5 ] ] ) for ( let k = 0; k <= n; ++ k ) { const q = ( q0 + 0.5 * k / n ) * Math.PI; out.push( [ sx * cx + r * Math.cos( q ), sy * cy + r * Math.sin( q ) ] ); }
+	return out;
+
+}
+
+/**
+ * A cross-section (a closed loop of [ a, b ]) swept along points `path` (Vector3), a along `side` (a vector per
+ * point, or one for all), b along tangent × side; its ends capped flat. Indexed round the loop (no seam).
+ */
+function sweep( path, side, loop, caps = true ) {
+
+	const P = [], I = [], m = loop.length, T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+	path.forEach( ( p, i ) => {
+
+		T.subVectors( path[ Math.min( i + 1, path.length - 1 ) ], path[ Math.max( i - 1, 0 ) ] ).normalize();
+		N.copy( Array.isArray( side ) ? side[ i ] : side ).addScaledVector( T, - N.copy( Array.isArray( side ) ? side[ i ] : side ).dot( T ) ).normalize();
+		B.crossVectors( T, N );
+		for ( const [ a, b ] of loop ) P.push( p.x + a * N.x + b * B.x, p.y + a * N.y + b * B.y, p.z + a * N.z + b * B.z );
+
+	} );
+	for ( let i = 0; i < path.length - 1; ++ i ) for ( let k = 0; k < m; ++ k ) { const a = i * m + k, b = i * m + ( k + 1 ) % m, c = b + m, d = a + m; I.push( a, b, c, a, c, d ); }
+	if ( caps ) for ( const [ i, flip ] of [ [ 0, true ], [ path.length - 1, false ] ] ) {
+
+		const c = P.length / 3, p = path[ i ];
+		P.push( p.x, p.y, p.z );
+		for ( let k = 0; k < m; ++ k ) { const a = i * m + k, b = i * m + ( k + 1 ) % m; if ( flip ) I.push( c, b, a ); else I.push( c, a, b ); }
+
+	}
+	const g = new THREE.BufferGeometry();
+	g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); g.setIndex( I ); g.computeVertexNormals();
+	return g;
+
+}
+
+/**
+ * A lathe round +z, oval (its normalised radius r scaled by su across, x, and sv up, y): `profile` [ r, z ], each
+ * point a ring; `bump( θ, j )`: an offset along the surface's normal (a cushion's creases). Indexed round (no seam).
+ */
+function ovalLathe( profile, su, sv, seg = 96, bump = null ) {
+
+	const P = [], I = [], n = profile.length;
+	for ( let j = 0; j < n; ++ j ) for ( let i = 0; i < seg; ++ i ) {
+
+		const q = 2 * Math.PI * i / seg, [ r, z ] = profile[ j ];
+		P.push( r * su * Math.cos( q ), r * sv * Math.sin( q ), z );
+
+	}
+	for ( let j = 0; j < n - 1; ++ j ) for ( let i = 0; i < seg; ++ i ) { const a = j * seg + i, b = j * seg + ( i + 1 ) % seg; I.push( a, b, b + seg, a, b + seg, a + seg ); }
+	let g = new THREE.BufferGeometry();
+	g.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); g.setIndex( I ); g.computeVertexNormals();
+	if ( bump ) {
+
+		const pos = g.attributes.position, nor = g.attributes.normal;
+		for ( let j = 0; j < n; ++ j ) for ( let i = 0; i < seg; ++ i ) { const k = j * seg + i, h = bump( 2 * Math.PI * i / seg, j ); pos.setXYZ( k, pos.getX( k ) + h * nor.getX( k ), pos.getY( k ) + h * nor.getY( k ), pos.getZ( k ) + h * nor.getZ( k ) ); }
+		g.computeVertexNormals();
+
+	}
+	return g;
+
+}
+
+/**
+ * Over-ear headphones on a stand, as the close-up 22a45a68 (the right one's middle shelf), built here (TRELLIS's was a
+ * blob), from its detail inventory: a wide thin flat cream headband, a flat lining flush under it, over a slim
+ * champagne-gold stand (a flat bar under the band, a slim rod, a round thick base); at its ends cream sleeves, out of
+ * each a flat gold slider and arm down the cup's outer side to its rim's top rear (one-sided: no fork); oval cups,
+ * their bodies frustums narrowing out (a wide gold rim, a cream shell, a plate domed a little, an engraved swoosh), thick grey-beige leather cushions (fine radial pleats, a grain), a fabric baffle
+ * inside. Its base on y 0, its front +z (the cups to either side, x); about 0.34 m high (scaled 1.15).
+ */
+function headphones( segU ) {
+
+	// (colours as the close-up's, cooler and paler than they read under the shelves' warm strips: a satin cream, a
+	// pale champagne close to silver, a light grey-beige cushion)
+	const cream = phys( { color: '#fdfcf9', roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.2 } );
+	const gold = phys( { color: '#e2d2b2', metalness: 1, roughness: 0.3 } );
+	const cushion = leather( phys( { color: '#d5cec4', roughness: 0.66, sheen: 0.25, sheenColor: new THREE.Color( '#f6f0e8' ), sheenRoughness: 0.45, clearcoat: 0.12, clearcoatRoughness: 0.45 } ), { scale: 420, amount: 0.06, coat: 0.04 } );
+	const lining = phys( { color: '#d8d1c6', roughness: 0.85, sheen: 0.4, sheenColor: new THREE.Color( '#ffffff' ) } );
+	const cloth = phys( { color: '#d6d0c6', roughness: 0.95, sheen: 0.4, sheenColor: new THREE.Color( '#f0ebe4' ) } );
+	const groove = phys( { color: '#e9e5de', roughness: 0.5 } );
+	for ( const m of [ cream, gold, cushion, lining, cloth, groove ] ) { m.side = THREE.DoubleSide; addSegmentGlow( m, segU ); }
+	const group = new THREE.Group(), mesh = ( g, m, to = group ) => { const o = new THREE.Mesh( g, m ); o.castShadow = o.receiveShadow = true; to.add( o ); return o; };
+	const cyc = 0.115, cx = 0.084, su = 0.052, sv = 0.064;		// (the cups' middle, their cushions' faces' x ± 0.05; their half axes)
+	const yc = 0.235, ax = 0.113, ay = 0.09;		// (the band: a half ellipse as wide as the cups' outer faces, from its ends at yc)
+	// the headband: a wide thin flat shell, a flat lining flush under it
+	const band = [], out = [];
+	for ( let k = 0; k <= 64; ++ k ) { const q = Math.PI * k / 64; band.push( new THREE.Vector3( ax * Math.cos( q ), yc + ay * Math.sin( q ), 0 ) ); out.push( new THREE.Vector3( Math.cos( q ) / ax, Math.sin( q ) / ay, 0 ).normalize() ); }
+	mesh( sweep( band, out, rrectLoop( 0.007, 0.042, 0.003 ) ), cream );
+	mesh( sweep( band.slice( 4, - 4 ), out.slice( 4, - 4 ), rrectLoop( 0.004, 0.036, 0.0018 ).map( ( [ a, b ] ) => [ a - 0.0052, b ] ) ), lining );
+	for ( const s of [ 1, - 1 ] ) {
+
+		const x = s * ax;
+		// a sleeve at the band's end (a screw's dimple); out of it a flat champagne slider, then an arm down the cup's
+		// outer side, bending in to its gold rim's top rear (one-sided: no fork)
+		mesh( new RoundedBoxGeometry( 0.012, 0.032, 0.044, 3, 0.004 ).translate( x, yc - 0.014, 0 ), cream );
+		mesh( new THREE.CylinderGeometry( 0.0022, 0.0022, 0.002, 12 ).rotateZ( Math.PI / 2 ).translate( x + s * 0.0062, yc - 0.018, 0.009 ), gold );
+		const arm = [], y0 = yc - 0.03, y1 = cyc + sv * 0.78, xe = s * ( cx + 0.012 );
+		for ( let k = 0; k <= 16; ++ k ) { const u = k / 16; arm.push( new THREE.Vector3( x + ( xe - x ) * u * u, y0 + ( y1 - y0 ) * u, - 0.01 * u ) ); }
+		mesh( sweep( arm, new THREE.Vector3( 0, 0, 1 ), rrectLoop( 0.018, 0.0045, 0.0018 ) ), gold );
+		for ( const dy of [ 0.006, 0.013 ] ) mesh( new THREE.CylinderGeometry( 0.0016, 0.0016, 0.0052, 10 ).rotateZ( Math.PI / 2 ).translate( x, y0 - dy, 0 ), groove );		// (its adjustment holes)
+		// the cup, built round +z (its cushion's face at −z, its plate at +z) and turned to face the other: its body a
+		// frustum narrowing out from the cushion (a wide gold rim, then the cream shell), its plate domed a little
+		const cup = new THREE.Group();
+		mesh( ovalLathe( [ [ 1.0, 0.001 ], [ 1.012, 0.004 ], [ 1.0, 0.012 ], [ 0.965, 0.018 ] ], su, sv ), gold, cup );
+		mesh( ovalLathe( [ [ 0.965, 0.018 ], [ 0.92, 0.025 ], [ 0.86, 0.031 ], [ 0.8, 0.0335 ], [ 0.6, 0.036 ], [ 0.3, 0.0372 ], [ 0, 0.0375 ] ], su, sv ), cream, cup );
+		mesh( ovalLathe( [ [ 0.965, 0.0 ], [ 0.995, 0.0015 ] ], su, sv ), cream, cup );
+		{		// an engraved swoosh on the plate
+
+			const arc = [];
+			for ( let k = 0; k <= 32; ++ k ) { const q = Math.PI * ( 0.9 + 0.75 * k / 32 ), r = 0.46 + 0.05 * k / 32; arc.push( new THREE.Vector3( r * su * Math.cos( q ), r * sv * Math.sin( q ), 0.0366 ) ); }
+			mesh( sweep( arc, new THREE.Vector3( 0, 0, 1 ), rrectLoop( 0.0008, 0.0016, 0.0003, 2 ) ), groove, cup );
+
+		}
+		// the cushion: thick and full, its hole small (under half its width), fine radial pleats on its outer wall
+		const pleat = ( q, j ) => [ 0, 0.5, 1, 1, 0.7, 0.3, 0, 0, 0, 0 ][ j ] * 0.00035 * ( Math.sin( 88 * q ) + 0.4 * Math.sin( 37 * q + 1.3 ) );
+		mesh( ovalLathe( [ [ 0.975, 0.001 ], [ 1.03, - 0.008 ], [ 1.045, - 0.019 ], [ 1.01, - 0.029 ], [ 0.9, - 0.0355 ], [ 0.72, - 0.037 ], [ 0.56, - 0.034 ], [ 0.47, - 0.025 ], [ 0.44, - 0.013 ], [ 0.45, - 0.002 ] ], su, sv, 192, pleat ), cushion, cup );
+		mesh( ovalLathe( [ [ 0.47, - 0.003 ], [ 0.25, - 0.0035 ], [ 0, - 0.0035 ] ], su, sv, 64 ), cloth, cup );
+		cup.rotation.y = s * Math.PI / 2; cup.position.set( s * cx, cyc, 0 );
+		group.add( cup );
+
+	}
+	// the stand: a round thick base (a rounded edge), a collar, a slim rod, a flat bar under the band's top
+	mesh( ovalLathe( [ [ 0, 0.0 ], [ 0.97, 0.0 ], [ 1.0, 0.003 ], [ 1.0, 0.009 ], [ 0.97, 0.013 ], [ 0.9, 0.0145 ], [ 0.2, 0.0155 ], [ 0, 0.0155 ] ], 0.085, 0.085, 96 ).rotateX( - Math.PI / 2 ), gold );
+	mesh( new THREE.CylinderGeometry( 0.006, 0.009, 0.01, 24 ).translate( 0, 0.02, 0 ), gold );
+	const top = yc + ay - 0.0125;		// (the bar's underside: under the lining)
+	mesh( new THREE.CylinderGeometry( 0.0032, 0.0032, top - 0.025, 16 ).translate( 0, 0.025 + ( top - 0.025 ) / 2, 0 ), gold );
+	const sad = [];
+	for ( let k = 0; k <= 16; ++ k ) { const q = Math.PI * ( 0.5 + 0.12 * ( k / 8 - 1 ) ); sad.push( new THREE.Vector3( ( ax - 0.0105 ) * Math.cos( q ), yc + ( ay - 0.0105 ) * Math.sin( q ), 0 ) ); }
+	mesh( sweep( sad, sad.map( p => new THREE.Vector3( p.x, p.y - yc, 0 ).normalize() ), rrectLoop( 0.004, 0.03, 0.0018 ) ), gold );
+	group.scale.setScalar( 1.15 );		// (as the close-up's: about as tall as the record beside it)
 	return group;
 
 }
@@ -1684,10 +1824,12 @@ export class Luminara {
 		const rect = ( dx, dy ) => Math.min( Math.abs( dx ) > 1e-9 ? hw / Math.abs( dx ) : Infinity, dy > 0 ? ( H - c[ 1 ] ) / dy : dy < 0 ? c[ 1 ] / - dy : Infinity );
 		const uvOf = ( s, y ) => [ ( phiC * R + s ) / 2.5, y / 2.5 ];
 		// the panel: rings from the opening's outline out to the bay's rectangle
+		// (`cove`: a concave quarter-round edge, cove wide, from the wall into the reveal: the panel from its outer edge)
+		const w = o.cove ?? 0, grown = w ? { ...o, a: o.a + w, y0: o.y0 - w, y1: o.y1 + w, rc: o.rc + w, rcBottom: ( o.rcBottom ?? o.rc ) + w } : o;
 		const NR = 10, rings = [];
 		for ( let j = 0; j <= NR; ++ j ) rings.push( th.map( a => {
 
-			const dx = Math.cos( a ), dy = Math.sin( a ), t0 = outlineT( o, c, dx, dy ), t = t0 + ( rect( dx, dy ) - t0 ) * j / NR;
+			const dx = Math.cos( a ), dy = Math.sin( a ), t0 = outlineT( grown, c, dx, dy ), t = t0 + ( rect( dx, dy ) - t0 ) * j / NR;
 			const s = c[ 0 ] + t * dx, y = c[ 1 ] + t * dy;
 			return [ onWall( phiC, s, y ), ...uvOf( s, y ) ];
 
@@ -1697,8 +1839,20 @@ export class Luminara {
 		const Db = R + o.depth, f = outward( phiC ), x = rightOf( phiC );
 		const outline = th.map( a => { const dx = Math.cos( a ), dy = Math.sin( a ), t = outlineT( o, c, dx, dy ); return [ c[ 0 ] + t * dx, c[ 1 ] + t * dy ]; } );
 		const back = ( s, y ) => o.shape === 'circle' ? onWall( phiC, s, y, Db ) : f.clone().multiplyScalar( Db ).addScaledVector( x, s ).setY( y );
-		const revealRings = [ 0, 0.25, 0.5, 0.75, 1 ].map( q => outline.map( ( [ s, y ], i ) => [ onWall( phiC, s, y ).lerp( back( s, y ), q ), i / outline.length * 4, q * o.depth ] ) );
-		add( ringsGeometry( revealRings, o.shape !== 'circle' ), o.shape === 'circle' ? M.lacquer : M.wall );
+		if ( w ) {		// the cove: centred on the outline at the wall's face, w round: from the wall (w out) to the reveal (w in)
+
+			const outer = th.map( a => { const dx = Math.cos( a ), dy = Math.sin( a ), t = outlineT( grown, c, dx, dy ); return [ c[ 0 ] + t * dx, c[ 1 ] + t * dy ]; } );
+			const coveRings = [ 0, 1, 2, 3, 4, 5, 6, 7, 8 ].map( k => { const q = Math.PI / 2 * k / 8; return outline.map( ( [ s, y ], i ) => {
+
+				const ss = s + ( outer[ i ][ 0 ] - s ) * Math.cos( q ), yy = y + ( outer[ i ][ 1 ] - y ) * Math.cos( q );
+				return [ onWall( phiC, ss, yy, R + w * Math.sin( q ) ), ...uvOf( ss, yy ) ];
+
+			} ); } );
+			add( ringsGeometry( coveRings ), M.wall );
+
+		}
+		const revealRings = [ 0, 0.25, 0.5, 0.75, 1 ].map( q => outline.map( ( [ s, y ], i ) => [ onWall( phiC, s, y, R + w ).lerp( back( s, y ), q ), i / outline.length * 4, q * o.depth ] ) );
+		add( ringsGeometry( revealRings, o.shape === 'arch' ), o.shape === 'circle' ? M.lacquer : M.wall );		// (a rect's: smooth, its top corners wide)
 		const F = frameAt( phiC, Db );		// (the back's frame: z 0 the back, +z into the room)
 		if ( o.shape === 'circle' ) {
 
@@ -1733,27 +1887,27 @@ export class Luminara {
 
 		} else {
 
-			add( backGeo, kind === 'pipes' ? M.lacquer : kind === 'clef' || kind === 'shelves' || kind === 'curtain' ? M.wall : M.niche );		// (the clef: its pattern glows; the shelves: lit by their strips, not from behind)
+			if ( kind !== 'shelves' ) add( backGeo, kind === 'pipes' ? M.lacquer : kind === 'clef' || kind === 'curtain' ? M.wall : M.niche );		// (the clef: its pattern glows; the shelves: their own, _shelving)
 			const mid = new THREE.Vector3( 0, ( o.y0 + ( o.y1 ?? o.yS ) ) / 2, 0.25 ).applyMatrix4( F );
 			this.nichePoints.push( { kind, F, o, light: mid, deg: Math.round( phiC * 180 / Math.PI ) } );
-			if ( kind === 'shelves' ) this.nichePoints[ this.nichePoints.length - 1 ].surfaces = this._shelving( add, F, o );
+			if ( kind === 'shelves' ) this.nichePoints[ this.nichePoints.length - 1 ].surfaces = this._shelving( add, F, o, shape );
 			if ( kind === 'pipes' ) this._pipes( add, F, o );
 			if ( kind === 'curtain' ) this._curtain( add, F, o );
 			if ( kind !== 'shelves' ) add( new THREE.BoxGeometry( 2 * o.a - 0.04, 0.01, 0.012 ).translate( 0, o.y0 + 0.006, 0.02 ).applyMatrix4( F ), M.ledWall );		// (a strip along the back's foot)
 
 		}
-		add( this._archTrim( phiC, o, kind === 'curtain' ? 0.03 : 0.012 ), kind === 'door' ? M.brass : kind === 'curtain' ? M.lacquer : M.ledWall );		// (the curtain's: a lacquered moulding)
+		if ( kind !== 'shelves' ) add( this._archTrim( phiC, o, kind === 'curtain' ? 0.03 : 0.012 ), kind === 'door' ? M.brass : kind === 'curtain' ? M.lacquer : M.ledWall );		// (the curtain's: a lacquered moulding)
 
 	}
 
 	/** A band round an arch on the wall (its two sides and the semicircle), or round a rounded rect: brass, or a line of light. */
-	_archTrim( phiC, o, tube = 0.012 ) {
+	_archTrim( phiC, o, tube = 0.012, off = 0.03, r = R - 0.006 ) {		// (a rect's: `off` out from its outline, on the cylinder `r`)
 
 		if ( o.shape === 'rect' ) {
 
-			const g = { ...o, a: o.a + 0.03, y0: o.y0 - 0.03, y1: o.y1 + 0.03, rc: o.rc + 0.03, rcBottom: ( o.rcBottom ?? o.rc ) + 0.03 }, c = centreOf( g ), pts = [];
-			for ( let i = 0; i < 160; ++ i ) { const t = 2 * Math.PI * i / 160, dx = Math.cos( t ), dy = Math.sin( t ), d = outlineT( g, c, dx, dy ); pts.push( [ c[ 0 ] + d * dx, c[ 1 ] + d * dy ] ); }
-			return this._wallTube( phiC, pts, 0.01, true );
+			const g = { ...o, a: o.a + off, y0: o.y0 - off, y1: o.y1 + off, rc: o.rc + off, rcBottom: ( o.rcBottom ?? o.rc ) + off }, c = centreOf( g ), pts = [];
+			for ( let i = 0; i < 240; ++ i ) { const t = 2 * Math.PI * i / 240, dx = Math.cos( t ), dy = Math.sin( t ), d = outlineT( g, c, dx, dy ); pts.push( [ c[ 0 ] + d * dx, c[ 1 ] + d * dy ] ); }
+			return this._wallTube( phiC, pts, tube, true, r, tube > 0.02 ? 20 : 8 );
 
 		}
 		const pts = [];
@@ -1772,49 +1926,72 @@ export class Luminara {
 
 	}
 
-	/** Built-in shelving in a rounded-rect niche (frame F: its back): a cabinet, shelves across at equal heights, a strip of light under each. */
-	_shelving( add, F, o ) {
+	/**
+	 * Built-in shelving in an arched niche (frame F: its back; `shape`: its outline), as the close-up 22a45a68: a
+	 * closed cabinet along the foot (flat handleless doors), above it thick floating shelves across the whole width,
+	 * the arch's space over the top one; a hidden strip in the corner round the back (up its sides from the cabinet,
+	 * round its top), grazing it: a band glowing along the back's edge, fading in (what reads in the close-up as an
+	 * inner arch: the back's outline seen through the niche's depth, a camera fitted to it); under each shelf a strip
+	 * at the back washing the back below it. Their light: line lights (addSegmentGlow; the bake's). Surfaces for
+	 * the ornaments: [ y, x of its middle, half width ], the cabinet's top then each shelf, bottom up.
+	 */
+	_shelving( add, F, o, shape ) {
 
-		// a closed lacquered cabinet along the foot (three doors, brass pulls), above it shelves across the
-		// whole width at equal heights (o.shelves; there was an upright off the middle, two columns staggered); a
-		// strip of light under each shelf (and the niche's top) along its back edge, by the back wall,
-		// facing down and a little back: each part lit from its top, its back washed below it. Its
-		// light: a line light (addSegmentGlow, the bake's). Surfaces for ornaments: n.surfaces
-		const M = this.materials, t = 0.035, d = o.depth, m = this._shelvingCount = ( this._shelvingCount ?? 0 ) + 1, sx = 1;
-		const cabTop = o.y0 + 0.83, top = o.y1 - 0.02;		// (the cabinet: as the close-ups', about a third of the niche)
-		const facing = new THREE.Vector3( 0, - 0.85, 0.53 ).normalize();		// (in F: z into the room; back: - z)
-		const strip = ( x0, x1, y ) => {
+		const M = this.materials, t = 0.045, d = o.depth;		// (shelf thickness)
+		const cabTop = o.y0 + ( o.cab ?? 0.83 ), spring = o.y1 - o.rc;		// (the cabinet: as the close-ups', about a third of the niche)
+		const out = new THREE.Vector3( 0, 0, 1 ).transformDirection( F ).negate(), opening = new THREE.Vector3( 0, 0, d + 0.02 ).applyMatrix4( F );
+		const clip = new THREE.Vector4( out.x, out.y, out.z, - out.dot( opening ) );		// (a strip's light only inside its niche)
+		const segment = ( p0, p1, n, kind ) => this.segments.push( { a: p0.clone().applyMatrix4( F ), b: p1.clone().applyMatrix4( F ), n: n.clone().transformDirection( F ), clip, kind } );
+		add( new THREE.ShapeGeometry( shape, 48 ).applyMatrix4( F ), M.wall );		// (the back)
+		// the corner's strip: the back's outline from the cabinet's top up its right side, round its top, down its left
+		const e = 0.012, ia = o.a - e, iy1 = o.y1 - e, irc = o.rc - e, arc = [];
+		arc.push( [ ia, cabTop ] );
+		for ( let k = 0; k <= 16; ++ k ) { const q = Math.PI / 2 * k / 16; arc.push( [ ia - irc + irc * Math.cos( q ), iy1 - irc + irc * Math.sin( q ) ] ); }
+		for ( let k = 0; k <= 16; ++ k ) { const q = Math.PI / 2 + Math.PI / 2 * k / 16; arc.push( [ - ia + irc + irc * Math.cos( q ), iy1 - irc + irc * Math.sin( q ) ] ); }
+		arc.push( [ - ia, cabTop ] );
+		const lipZ = 0.014;
+		for ( let i = 0; i < arc.length - 1; ++ i ) {
 
-			const z = 0.04, yy = y - 0.007, cx = ( x0 + x1 ) / 2, half = ( x1 - x0 ) / 2;
-			add( new THREE.BoxGeometry( 2 * half, 0.007, 0.012 ).translate( cx, yy, z ).applyMatrix4( F ), M.shelfLed );
-			const a = new THREE.Vector3( x0, yy - 0.004, z ).applyMatrix4( F ), b = new THREE.Vector3( x1, yy - 0.004, z ).applyMatrix4( F );
-			const n = new THREE.Vector3( facing.x, facing.y, - facing.z ).transformDirection( F );		// (down, and to the back wall)
-			const out = new THREE.Vector3( 0, 0, 1 ).transformDirection( F ).negate(), opening = new THREE.Vector3( 0, 0, d + 0.02 ).applyMatrix4( F );
-			this.segments.push( { a, b, n, clip: new THREE.Vector4( out.x, out.y, out.z, - out.dot( opening ) ), kind: 'shelf' } );		// (only inside its niche)
-
-		};
-		const board = ( x0, x1, y ) => add( new RoundedBoxGeometry( x1 - x0, t, d - 0.02, 2, 0.008 ).translate( ( x0 + x1 ) / 2, y - t / 2, d / 2 - 0.01 ).applyMatrix4( F ), M.lacquer );
-		// the cabinet: its body, its top, its doors and pulls
-		const cw = 2 * o.a - 0.02, doors = Math.max( 3, Math.round( cw / 0.9 ) );
-		add( new RoundedBoxGeometry( cw, cabTop - o.y0 - t, d - 0.03, 2, 0.01 ).translate( 0, o.y0 + ( cabTop - o.y0 - t ) / 2, ( d - 0.03 ) / 2 ).applyMatrix4( F ), M.lacquer );
-		board( - o.a + 0.01, o.a - 0.01, cabTop );
-		for ( let i = 0; i < doors; ++ i ) {
-
-			const x = ( i - ( doors - 1 ) / 2 ) * cw / doors, pull = i < ( doors - 1 ) / 2 ? 1 : i > ( doors - 1 ) / 2 ? - 1 : 0;		// (the pulls towards the middle)
-			add( new RoundedBoxGeometry( cw / doors - 0.012, cabTop - o.y0 - t - 0.04, 0.018, 2, 0.006 ).translate( x, o.y0 + ( cabTop - o.y0 - t ) / 2, d - 0.03 + 0.009 ).applyMatrix4( F ), M.lacquer );
-			add( new THREE.CylinderGeometry( 0.006, 0.006, 0.16, 12 ).translate( x + pull * ( cw / doors / 2 - 0.06 ), o.y0 + ( cabTop - o.y0 ) * 0.62, d - 0.03 + 0.03 ).applyMatrix4( F ), M.brass );
+			const [ x0, y0 ] = arc[ i ], [ x1, y1 ] = arc[ i + 1 ], len = Math.hypot( x1 - x0, y1 - y0 );
+			if ( len < 1e-6 ) continue;
+			const inward = new THREE.Vector3( - ( y1 - y0 ) / len, ( x1 - x0 ) / len, 0 );
+			if ( inward.x * ( - x0 - x1 ) + inward.y * ( ( cabTop + o.y1 ) - y0 - y1 ) < 0 ) inward.negate();
+			segment( new THREE.Vector3( x0, y0, lipZ ), new THREE.Vector3( x1, y1, lipZ ), inward.clone().multiplyScalar( 0.85 ).add( new THREE.Vector3( 0, 0, - 0.53 ) ).normalize(), Math.min( y0, y1 ) > spring ? 'archTop' : 'arch' );
 
 		}
-		// the shelves: o.shelves boards across the whole width, evenly spaced from the cabinet's top to the niche's
-		// top (its levels the same height), a strip of light under each
-		const n = o.shelves ?? 3, gap = ( top - cabTop ) / ( n + 1 ), x0 = - o.a + 0.01, x1 = o.a - 0.01;
-		const ys = Array.from( { length: n }, ( _, k ) => cabTop + gap * ( k + 1 ) );
-		for ( const y of ys ) { board( x0, x1, y ); strip( x0 + 0.06, x1 - 0.06, y - t ); }
-		strip( - o.a + o.rc + 0.02, o.a - o.rc - 0.02, o.y1 );		// (the niche's top)
-		// where the ornaments stand: [ y, x of its middle, half width ], the cabinet's top then each shelf, bottom up
-		// (the top shelf's ends kept clear of the niche's rounded corners); SHELVING by these
-		const hw = ( x1 - x0 ) / 2 - 0.08;
-		return [ [ cabTop, 0, hw ], ...ys.map( ( y, k ) => [ y, 0, k === n - 1 ? hw - o.rc * 0.5 : hw ] ) ];
+		{		// (the line itself: a thin tube in the corner)
+
+			const pts = arc.map( ( [ x, y ] ) => new THREE.Vector3( x, y, lipZ ) );
+			add( new THREE.TubeGeometry( new THREE.CatmullRomCurve3( pts, false, 'catmullrom', 0.05 ), 160, 0.0045, 6, false ).applyMatrix4( F ), M.shelfLed );
+
+		}
+		// the shelves: o.shelves thick boards across the whole width (into the recess at the back), evenly from the
+		// cabinet's top to the springing; under each a strip at the back of the recess, facing down and back
+		const board = ( x0, x1, y, z0, z1, th = t, r = 0.012 ) => add( new RoundedBoxGeometry( x1 - x0, th, z1 - z0, 3, r ).translate( ( x0 + x1 ) / 2, y - th / 2, ( z0 + z1 ) / 2 ).applyMatrix4( F ), M.lacquer );
+		const facing = new THREE.Vector3( 0, - 0.85, - 0.53 ).normalize();
+		const strip = ( x0, x1, y ) => {
+
+			const z = 0.035, yy = y - 0.006;
+			add( new THREE.BoxGeometry( x1 - x0, 0.006, 0.012 ).translate( ( x0 + x1 ) / 2, yy, z ).applyMatrix4( F ), M.shelfLed );
+			segment( new THREE.Vector3( x0, yy - 0.004, z ), new THREE.Vector3( x1, yy - 0.004, z ), facing, 'shelfBand' );		// (the band under the shelf: grazing the back)
+			segment( new THREE.Vector3( x0, yy - 0.004, 0.15 ), new THREE.Vector3( x1, yy - 0.004, 0.15 ), facing, 'shelf' );		// (and its wash: as from 0.15 m out, a diffused strip's spread; from the back alone its light fell off within a hand's width)
+
+		};
+		const n = o.shelves ?? 3, x0 = - o.a + 0.004, x1 = o.a - 0.004, ys = [];		// (o.gap: each level's height, bottom up; else even to the springing)
+		for ( let k = 0, y = cabTop; k < n; ++ k ) ys.push( y += Array.isArray( o.gap ) ? o.gap[ k ] : o.gap ?? ( spring - cabTop ) / n );
+		for ( const y of ys ) { board( x0, x1, y, 0, d - 0.03 ); strip( x0 + 0.03, x1 - 0.03, y - t ); }
+		// the cabinet: its body, a counter overhanging a little, flat doors with fine gaps (pushed to open: no pulls)
+		const cw = 2 * o.a - 0.008, ch = cabTop - o.y0 - 0.035, doors = o.doors ?? Math.max( 3, Math.round( cw / 0.3 ) );		// (the close-up's: five across)
+		add( new THREE.BoxGeometry( cw, ch, d - 0.05 ).translate( 0, o.y0 + ch / 2, ( d - 0.05 ) / 2 ).applyMatrix4( F ), M.lacquer );
+		board( - o.a + 0.004, o.a - 0.004, cabTop, 0, d - 0.005, 0.035, 0.01 );
+		for ( let i = 0; i < doors; ++ i ) {
+
+			const x = ( i - ( doors - 1 ) / 2 ) * cw / doors;
+			add( new RoundedBoxGeometry( cw / doors - 0.005, ch - 0.012, 0.02, 2, 0.004 ).translate( x, o.y0 + ch / 2 + 0.002, d - 0.05 + 0.01 ).applyMatrix4( F ), M.lacquer );
+
+		}
+		const hw = o.a - 0.06;
+		return [ [ cabTop, 0, hw ], ...ys.map( ( y, k ) => [ y, 0, y > spring ? hw - 0.25 * o.rc : hw ] ) ];
 
 	}
 
@@ -2088,11 +2265,13 @@ export class Luminara {
 			if ( ! c ) continue;
 			if ( g.kind === 'sconce' ) c.set( L.sconceColor ).multiplyScalar( 0.9 * L.sconce * 0.056 );
 			else if ( g.kind === 'step' ) c.set( L.ledColor ).multiplyScalar( 2.6 * L.ledFloor );
+			else if ( g.kind === 'arch' || g.kind === 'archTop' ) c.set( L.shelfColor ?? L.ledColor ).multiplyScalar( ( L.arch ?? 0.3 ) * ( g.kind === 'archTop' ? L.archTop ?? 1 : 1 ) * ( L.shelf ?? 1 ) );		// (the shelving's back's edge: its sides, its top)
+			else if ( g.kind === 'shelfBand' ) c.set( L.shelfColor ?? L.ledColor ).multiplyScalar( 0.45 * ( L.shelfBand ?? 0.5 ) * ( L.shelf ?? 1 ) );
 			else if ( g.kind === 'curtain' ) c.set( L.ledColor ).multiplyScalar( 0.083 * L.ledWall );		// (a tube: its radiance × its diameter, as a sconce's)
-			else c.set( L.ledColor ).multiplyScalar( L.shelf ?? 1 );
+			else c.set( L.shelfColor ?? L.ledColor ).multiplyScalar( 0.45 * ( L.shelf ?? 1 ) );		// (the shelves' strips: the recess's wash below each, not white)
 
 		}
-		M.shelfLed.emissive.set( L.ledColor ); M.shelfLed.emissiveIntensity = L.ledWall;
+		M.shelfLed.emissive.set( L.shelfColor ?? L.ledColor ); M.shelfLed.emissiveIntensity = L.ledWall;
 		M.stepLed.emissive.set( L.ledColor ); M.stepLed.emissiveIntensity = 3 * L.ledFloor;
 		M.curtainLed.emissive.set( L.ledColor ); M.curtainLed.emissiveIntensity = 2.6 * L.ledWall;		// (the walls' brightest with the clef, below the bloom)
 		for ( const m of [ M.cove, M.dome ] ) { m.emissive.set( L.coveColor ); m.emissiveIntensity = L.cove * ( m === M.dome ? 0.7 : 1 ); }
@@ -2101,20 +2280,29 @@ export class Luminara {
 		this._ptLightsSync();		// (the path tracer's area lights: ptLights)
 		M.staff.color.set( L.ledColor ).multiplyScalar( 0.75 * L.ledWall );		// (on the ceiling, but ornament: the walls' tier)
 		for ( const m of this.glow ) { m.emissive.set( L.ledColor ); m.emissiveIntensity = 2.2 * L.ledWall; }		// (the clef's raised pattern: the walls' brightest, below the bloom)
-		if ( this.nicheLights.length !== this.nichePoints.filter( n => n.kind === 'pipes' ).length ) {		// (the pipes' only: the shelves lit by their strips)
+		if ( this.nicheLights.length !== this.nichePoints.filter( n => n.kind === 'pipes' || n.kind === 'shelves' ).length ) {		// (the pipes' only: the shelves lit by their strips)
 
 			for ( const l of this.nicheLights ) this.lights.remove( l );
-			this.nicheLights = this.nichePoints.filter( n => n.kind === 'pipes' ).map( n => {
+			this.nicheLights = this.nichePoints.filter( n => n.kind === 'pipes' || n.kind === 'shelves' ).map( n => {
 
-				const l = new THREE.PointLight( '#ffffff', 0, 2.5, 2 );
-				l.position.copy( n.light );
+				const l = new THREE.PointLight( '#ffffff', 0, n.kind === 'shelves' ? 3.5 : 2.5, 2 );
+				l.userData.kind = n.kind;
+				// (a shelving's: before its opening, the room's light bounced into it (the close-up's even fill; not in the
+				// bake: its strips' light the only light inside but the probe's)
+				if ( n.kind === 'shelves' ) l.position.set( 0, ( n.o.y0 + n.o.y1 ) / 2 + 0.2, n.o.depth + 0.9 ).applyMatrix4( n.F );
+				else l.position.copy( n.light );
 				this.lights.add( l );
 				return l;
 
 			} );
 
 		}
-		for ( const l of this.nicheLights ) { l.color.set( L.nicheColor ); l.intensity = 1.2 * L.niche; l.visible = L.niche > 0; }
+		for ( const l of this.nicheLights ) {
+
+			if ( l.userData.kind === 'shelves' ) { l.color.set( L.shelfColor ?? L.ledColor ).lerp( new THREE.Color( '#ffffff' ), 0.5 ); l.intensity = L.shelfFill ?? 0; l.visible = l.intensity > 0; }
+			else { l.color.set( L.nicheColor ); l.intensity = 1.2 * L.niche; l.visible = L.niche > 0; }
+
+		}
 		// the preset's lightmap once it has come (_needBake); until then the one shown before (closer than none)
 		const want = L.baked !== false ? this.bakes?.[ this.preset ] : null;
 		if ( want && ! want.map ) this._needBake( this.preset );
@@ -2482,7 +2670,7 @@ export class Luminara {
 
 			}
 
-			const built = { 'gold-disc': () => goldRecord( this.segUPack ), 'vinyl': () => goldRecord( this.segUPack, true ), 'picture': () => mapOf( 'painting-3' ) && framedPicture( mapOf( 'painting-3' ), 0.34, 0.26, 0.1 ),
+			const built = { 'gold-disc': () => goldRecord( this.segUPack ), 'vinyl': () => goldRecord( this.segUPack, true ), 'headphones': () => headphones( this.segUPack ), 'picture': () => mapOf( 'painting-3' ) && framedPicture( mapOf( 'painting-3' ), 0.34, 0.26, 0.1 ),
 				'books-grey': () => bookRow( this.segUPack, BOOK_ROWS[ 'books-grey' ] ), 'books-gold': () => bookRow( this.segUPack, BOOK_ROWS[ 'books-gold' ] ),
 				// the carousel music box: built here round the pack's horse (its looks finished), turning (beforeRender)
 				'carousel': () => {
@@ -2498,7 +2686,7 @@ export class Luminara {
 			if ( built ) {		// (ours: the records, a picture)
 
 				const g = name === 'picture' || name === 'carousel' ? built() : ( ( record ??= {} )[ name ] ??= built() ).clone();		// (the carousel: itself, not a clone: it turns)
-				if ( g ) { holder.add( g ); pack.add( holder ); }
+				if ( g ) { g.name = name; holder.add( g ); pack.add( holder ); }
 				return;
 
 			}
