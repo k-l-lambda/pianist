@@ -276,12 +276,12 @@ export class LuminaraBaker {
 					vec3 n = s == 0 ? N.xyz : - N.xyz; float c = 0.0;
 					for ( int i = 0; i < ${ SAMPLES.orient }; ++ i ) {
 						uvec4 fi; vec3 bc; float d;
-						if ( trace( P.xyz + n * 0.003, cosineDir( n ), fi, bc, d ) ) c += min( d, 4.0 );
+						if ( trace( P.xyz + n * 0.003, cosineDir( n ), fi, bc, d ) ) c += 1.0 + 0.1 * min( d, 4.0 );		// (a hit counts, its distance only to break ties: the room is closed but for its windows, a surface's back sees out of it; by distance alone a reveal's side by its niche's back (its rays' hits a few cm off) lost to its back, open to the sky: white specks)
 					}
 					score[ s ] = c / float( ${ SAMPLES.orient } );
 				}
 				vec3 n = score[ 0 ] >= score[ 1 ] ? N.xyz : - N.xyz;
-				o = vec4( n, max( score[ 0 ], score[ 1 ] ) > 0.03 ? 1.0 : 0.0 );
+				o = vec4( n, max( score[ 0 ], score[ 1 ] ) > 0.03 ? 1.0 : 0.0 );		// (a texel neither side of which sees anything: dropped)
 			}`, { gNor: { value: this.gRaw } }, rt );
 		await p.run();
 		this.gNor = rt.texture; this._nRT = rt;
@@ -369,7 +369,7 @@ export class LuminaraBaker {
 					if ( c > 0.0 && ! occluded( x, l, 60.0 ) ) Ed += sunCol * c;
 				}
 				// the line lights: a point along each (a tube's: on its side towards x; a strip's: its face), one
-				// shadow ray (stopping short of the emitter's own glass or box); intensity per metre × cosines / d² × its length
+				// shadow ray (stopping short of the emitter's own glass or box); intensity per metre × cosines / (d² + 2 cm²) × its length
 				for ( int i = 0; i < ${ NS }; ++ i ) {
 					vec3 a = sgA[ i ], ax = sgB[ i ] - a; float h = length( ax ); vec3 u = ax / h;
 					vec3 p = a + u * ( rnd() * h ), toX = x - p, f = toX - u * dot( toX, u );
@@ -377,7 +377,7 @@ export class LuminaraBaker {
 					vec3 l = p - x; float d = length( l ); l /= d;
 					float cr = dot( N.xyz, l ), ce = sgN[ i ].w > 0.5 ? dot( sgN[ i ].xyz, - l ) : 1.0;
 					if ( cr <= 0.0 || ce <= 0.0 ) continue;
-					if ( ! occluded( x, l, d - 0.01 ) ) Es += sgCol[ i ] * cr * ce / ( d * d ) * h;
+					if ( ! occluded( x, l, d - 0.01 ) ) Es += sgCol[ i ] * cr * ce / ( d * d + 4e-4 ) * h;		// (+ 2 cm²: a strip's width, as the runtime's floor; bare 1/d² sparkled on the shelving's reveal beside its strips' ends)
 				}
 				oAll = vec4( ( Ed + Es ) / spp, 1.0 ); oSconce = vec4( Es / spp, 1.0 );
 			}`, { spPos: { value: sp.pos }, spDir: { value: sp.dir }, spCol: { value: sp.col }, spCone: { value: sp.cone }, spRange: { value: sp.range }, sgA: { value: U.uSegA.value }, sgB: { value: U.uSegB.value }, sgCol: { value: U.uSegCol.value }, sgN: { value: U.uSegN.value }, spp: { value: SAMPLES.direct }, sunDir: { value: sunDir }, sunCol: { value: sunCol } }, direct, { blend: true } );

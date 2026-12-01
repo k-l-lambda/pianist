@@ -30,7 +30,7 @@ export function build() {
 	add( new THREE.CylinderGeometry( 0.008, 0.008, top - r0, 32, 1, true ).translate( 0, ( top + r0 ) / 2, 0 ), rod );
 	add( lathe( [ [ 0, top - 0.02 ], [ 0.0105, top - 0.02 ], [ 0.011, top - 0.016 ], [ 0.011, top + 0.004 ], [ 0.009, top + 0.006 ], [ 0, top + 0.006 ] ], 32 ), gold );
 	// the bulb: a frosted half-sphere under the shade's crown
-	add( new THREE.SphereGeometry( 0.03, 32, 16 ).scale( 1, 0.8, 1 ).translate( 0, top + 0.03, 0 ), bulb );
+	add( new THREE.SphereGeometry( 0.03, 32, 16 ).scale( 1, 0.8, 1 ).translate( 0, top + 0.03, 0 ), bulb ).userData.noShadow = true;
 	// the shade: a dome from its rim (y 0.275) to its crown (0.39 − finial), its side near vertical at the rim; a rolled lip
 	const rim = 0.266, Rs = 0.1325, hs = 0.104, outer = [], inner = [];
 	outer.push( [ Rs + 0.0025, rim - 0.0005 ], [ Rs + 0.003, rim + 0.0015 ], [ Rs + 0.0012, rim + 0.0035 ] );		// (the lip)
@@ -51,14 +51,19 @@ export function build() {
 	}
 	inner[ 0 ][ 0 ] = 0;
 	inner.push( [ Rs + 0.0025, rim - 0.0005 ] );
-	add( lathe( inner, 96 ), inside );
+	add( lathe( inner, 96 ), inside ).userData.noShadow = true;
 	// the finial: a neck and a cap on the crown
 	const cr = rim + 0.004 + hs;
 	add( lathe( [ [ 0, cr - 0.002 ], [ 0.007, cr - 0.002 ], [ 0.006, cr + 0.006 ], [ 0.0045, cr + 0.009 ], [ 0.0045, cr + 0.012 ], [ 0.0085, cr + 0.014 ], [ 0.009, cr + 0.018 ], [ 0.0075, cr + 0.021 ], [ 0, cr + 0.022 ] ], 32 ), gold );
 	// its light: a wide warm spot down from the bulb (the shade cuts it at ~65° off down: the pool on the shelf, the wall
 	// behind lit below the rim), short range, no shadow (cost)
 	const spot = new THREE.SpotLight( '#ffcf99', 4, 1.3, THREE.MathUtils.degToRad( 70 ), 0.5, 2 );
-	spot.position.set( 0, top + 0.028, 0 ); spot.target.position.set( 0, 0, - 0.12 );		// (a little back: the wall behind it lit too) spot.castShadow = false; spot.name = 'lampLight';
+	spot.position.set( 0, top + 0.028, 0 ); spot.target.position.set( 0, 0, - 0.12 );		// (a little back: the wall behind it lit too)
+	spot.name = 'lampLight';
+	// its shadows: the ornaments beside it and its own rod on the shelf and the wall (a small map, soft; the bulb and the
+	// shade's inside, round the light, cast none: userData.noShadow)
+	spot.castShadow = true; spot.shadow.mapSize.set( 512, 512 ); spot.shadow.camera.near = 0.03; spot.shadow.camera.far = 1.3;
+	spot.shadow.bias = - 0.0005; spot.shadow.normalBias = 0.01; spot.shadow.radius = 3;
 	group.add( spot, spot.target );
 	// a soft halo under the rim: a horizontal additive disc, a radial falloff, brightest round the bulb
 	const cv = document.createElement( 'canvas' ); cv.width = cv.height = 128;
@@ -68,7 +73,7 @@ export function build() {
 	const tex = new THREE.CanvasTexture( cv ); tex.colorSpace = THREE.SRGBColorSpace;
 	const halo = new THREE.MeshBasicMaterial( { map: tex, color: new THREE.Color( 1.6, 1.6, 1.6 ), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: true, name: 'lampHalo' } );
 	const disc = new THREE.Mesh( new THREE.CircleGeometry( Rs * 1.08, 48 ).rotateX( Math.PI / 2 ).translate( 0, rim - 0.003, 0 ), halo );
-	disc.renderOrder = 2; disc.castShadow = disc.receiveShadow = false; group.add( disc );
+	disc.renderOrder = 2; disc.castShadow = disc.receiveShadow = false; disc.userData.noShadow = true; group.add( disc );
 	group.userData.emissive = [ inside, bulb ];
 	group.userData.lights = [ spot ];
 	return group;

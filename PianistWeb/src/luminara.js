@@ -164,15 +164,15 @@ const BOOK_ROWS = {
 // The windows lead: their sky bright, the room's own light in the bake scaled by `bakeInterior` (the day's most).
 // (the shelvings' light, `shelf`, `arch` (their back's edge, × shelf) and `shelfColor`: fitted to the close-up 22a45a68
 // at a camera fitted to it, tools/luminara-shelf-fit.mjs (Afternoon, the shelving at 1.2 × the close-up's: shelf 0.675, its band 0.5 (bounded ≥ 0.5: a strip under each shelf), arch
-// 0.47 (bounded ≤ 0.5: the edge's light faint), shelfFill 8.75 (the niche's fill: the room's light bounced in), #ff9447; the
+// 0.47 (bounded ≤ 0.5: the edge's light faint), shelfFill 10.25 (the niche's fill: refitted with the 2048 bake on, 8.75 without), #ff9447; the
 // others scaled as before))
 export const LUMINARA_PRESETS = {
-	'Afternoon': { skyHdr: 6, skySat: 2.8, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.55, shelf: 0.675, shelfBand: 0.5, arch: 0.47, shelfFill: 8.75, shelfColor: '#ff9447', outside: 'day', sky: 1.6, cove: 1.6, coveColor: '#ffe8cc', dome: 130, downColor: '#fff1e2', sconce: 5, sconceColor: '#fff0dc', niche: 1.0, nicheColor: '#ffe4c2', led: 12, ledWall: 2.8, ledFloor: 1.1, ledColor: '#ffe9cf', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.75, exposure: 0.56, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
-	'Golden hour': { skyHdr: 3.56, skySat: 1, sunCore: 10, sun: 16, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.743, shelfBand: 0.5, arch: 0.47, shelfFill: 9.625, shelfColor: '#ff8f40', outside: 'sunset', sky: 1.6, cove: 1.5, coveColor: '#ffdcb0', dome: 100, downColor: '#ffe2c2', sconce: 4.6, sconceColor: '#ffe4c4', niche: 1.1, nicheColor: '#ffd6a8', led: 13, ledWall: 3, ledFloor: 1.2, ledColor: '#ffdcb2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.7, exposure: 0.58, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
-	'Blue hour': { skyHdr: 4, skySat: 1, sunCore: 1, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.81, shelfBand: 0.5, arch: 0.47, shelfFill: 10.5, shelfColor: '#ffa865', outside: 'dusk', sky: 1.5, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, cove: 1.1, coveColor: '#fff0e0', dome: 70, downColor: '#fff5ec', sconce: 3.3, sconceColor: '#fff3e6', niche: 0.65, nicheColor: '#ffecd6', led: 8, ledWall: 1.8, ledFloor: 0.7, ledColor: '#fff1e2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.62, exposure: 0.6, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
-	'Night': { skyHdr: 4.22, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.85, shelf: 0.878, shelfBand: 0.5, arch: 0.47, shelfFill: 11.375, shelfColor: '#ff8a3a', outside: 'night', sky: 0.5, moon: 1, moonLight: 0.7, stars: 1, clouds: 0.55, cove: 2.2, coveColor: '#ffc283', dome: 140, downColor: '#ffcd95', sconce: 6.5, sconceColor: '#ffd6a4', niche: 1.3, nicheColor: '#ffc07a', led: 15, ledWall: 3.4, ledFloor: 1.4, ledColor: '#ffc283', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.55, exposure: 0.62, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
+	'Afternoon': { skyHdr: 6, skySat: 2.8, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.55, shelf: 0.675, shelfBand: 0.5, arch: 0.47, shelfFill: 10.25, shelfColor: '#ff9447', outside: 'day', sky: 1.6, cove: 1.6, coveColor: '#ffe8cc', dome: 130, downColor: '#fff1e2', sconce: 5, sconceColor: '#fff0dc', niche: 1.0, nicheColor: '#ffe4c2', led: 12, ledWall: 2.8, ledFloor: 1.1, ledColor: '#ffe9cf', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.75, exposure: 0.56, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
+	'Golden hour': { skyHdr: 3.56, skySat: 1, sunCore: 10, sun: 16, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.743, shelfBand: 0.5, arch: 0.47, shelfFill: 11.275, shelfColor: '#ff8f40', outside: 'sunset', sky: 1.6, cove: 1.5, coveColor: '#ffdcb0', dome: 100, downColor: '#ffe2c2', sconce: 4.6, sconceColor: '#ffe4c4', niche: 1.1, nicheColor: '#ffd6a8', led: 13, ledWall: 3, ledFloor: 1.2, ledColor: '#ffdcb2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.7, exposure: 0.58, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 8 },
+	'Blue hour': { skyHdr: 4, skySat: 1, sunCore: 1, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.81, shelfBand: 0.5, arch: 0.47, shelfFill: 12.3, shelfColor: '#ffa865', outside: 'dusk', sky: 1.5, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, cove: 1.1, coveColor: '#fff0e0', dome: 70, downColor: '#fff5ec', sconce: 3.3, sconceColor: '#fff3e6', niche: 0.65, nicheColor: '#ffecd6', led: 8, ledWall: 1.8, ledFloor: 0.7, ledColor: '#fff1e2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.62, exposure: 0.6, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
+	'Night': { skyHdr: 4.22, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.85, shelf: 0.878, shelfBand: 0.5, arch: 0.47, shelfFill: 13.325, shelfColor: '#ff8a3a', outside: 'night', sky: 0.5, moon: 1, moonLight: 0.7, stars: 1, clouds: 0.55, cove: 2.2, coveColor: '#ffc283', dome: 140, downColor: '#ffcd95', sconce: 6.5, sconceColor: '#ffd6a4', niche: 1.3, nicheColor: '#ffc07a', led: 15, ledWall: 3.4, ledFloor: 1.4, ledColor: '#ffc283', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.55, exposure: 0.62, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8 },
 	// the house down, the piano under a single spot from the dome's crown
-	'Recital': { skyHdr: 6, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.9, shelf: 0.061, shelfBand: 0.5, arch: 0.47, shelfFill: 0.787, outside: 'night', sky: 0.72, moon: 0.8, moonLight: 1.4, stars: 0.8, clouds: 0.55, cove: 0.1, coveColor: '#e3e9ff', dome: 0, downColor: '#e0e8ff', sconce: 0.32, sconceColor: '#dee7ff', niche: 0.08, nicheColor: '#e4eaff', led: 0.8, ledWall: 0.22, ledFloor: 0.1, ledColor: '#e3e9ff', top: 420, topColor: '#ffd09a', topAngle: 15, env: 0.3, exposure: 0.62, tone: 'ACES', saturation: 1.05, bloom: 0.12, bloomThreshold: 8 },
+	'Recital': { skyHdr: 6, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.9, shelf: 0.061, shelfBand: 0.5, arch: 0.47, shelfFill: 0.922, outside: 'night', sky: 0.72, moon: 0.8, moonLight: 1.4, stars: 0.8, clouds: 0.55, cove: 0.1, coveColor: '#e3e9ff', dome: 0, downColor: '#e0e8ff', sconce: 0.32, sconceColor: '#dee7ff', niche: 0.08, nicheColor: '#e4eaff', led: 0.8, ledWall: 0.22, ledFloor: 0.1, ledColor: '#e3e9ff', top: 420, topColor: '#ffd09a', topAngle: 15, env: 0.3, exposure: 0.62, tone: 'ACES', saturation: 1.05, bloom: 0.12, bloomThreshold: 8 },
 };
 export const LUMINARA_DEFAULT = 'Afternoon';
 export const LUMINARA_OUTSIDE = [ 'day', 'sunset', 'dusk', 'night' ];
@@ -1210,15 +1210,19 @@ export class Luminara {
 
 		}
 
+		// the shelvings' insides (their back, reveal, cove, shelves, cabinet): the wall's and the lacquer's, their own meshes, so
+		// the bake gives them more texels per metre (an ornament's shadow on its shelf: BAKE_DENSITY)
+		this.materials.shelfWall = this.materials.wall.clone(); this.materials.shelfWall.name = 'shelfWall';
+		this.materials.shelfLacquer = this.materials.lacquer.clone(); this.materials.shelfLacquer.name = 'shelfLacquer';
 		this.materials.ledWall = this.materials.led.clone();
 		this.materials.ledFloor = this.materials.led.clone();
 		this.materials.shelfLed = this.materials.led.clone();		// (the shelves' strips: seen dim; their light: the segments')
 		this.materials.stepLed = this.materials.led.clone();		// (the sideboard's strip)
 		this.materials.curtainLed = this.materials.led.clone();		// (the curtain's tubes)
-		for ( const m of [ this.materials.wall, this.materials.lacquer ] ) addSegmentGlow( m, this.segU );
+		for ( const m of [ this.materials.wall, this.materials.lacquer, this.materials.shelfWall, this.materials.shelfLacquer ] ) addSegmentGlow( m, this.segU );
 		this.mirror = new PlaneMirror( new THREE.Plane( new THREE.Vector3( 0, 1, 0 ), 0 ) );		// (the floor's: src/mirror.js)
 		for ( const m of [ this.materials.floor, this.materials.border ] ) this.mirror.addTo( m );
-		for ( const m of [ this.materials.wall, this.materials.ceiling, this.materials.lacquer, this.materials.floor, this.materials.border, this.materials.rug ] ) addBake( m, this.bakeU );
+		for ( const m of [ this.materials.wall, this.materials.ceiling, this.materials.lacquer, this.materials.floor, this.materials.border, this.materials.rug, this.materials.shelfWall, this.materials.shelfLacquer ] ) addBake( m, this.bakeU );
 		this._buildLights();
 		this._built = false;		// (the shell: built when Luminara first shows, _buildShell; not at the page's start)
 		this.precompile = null;		// async ( object ): compile its shaders as the frame will draw it (main.js)
@@ -1687,11 +1691,11 @@ export class Luminara {
 				return [ onWall( phiC, ss, yy, R + w * Math.sin( q ) ), ...uvOf( ss, yy ) ];
 
 			} ); } );
-			add( ringsGeometry( coveRings ), M.wall );
+			add( ringsGeometry( coveRings ), kind === 'shelves' ? M.shelfWall : M.wall );
 
 		}
 		const revealRings = [ 0, 0.25, 0.5, 0.75, 1 ].map( q => outline.map( ( [ s, y ], i ) => [ onWall( phiC, s, y, R + w ).lerp( back( s, y ), q ), i / outline.length * 4, q * o.depth ] ) );
-		add( ringsGeometry( revealRings, o.shape === 'arch' ), o.shape === 'circle' ? M.lacquer : M.wall );		// (a rect's: smooth, its top corners wide)
+		add( ringsGeometry( revealRings, o.shape === 'arch' ), o.shape === 'circle' ? M.lacquer : kind === 'shelves' ? M.shelfWall : M.wall );		// (a rect's: smooth, its top corners wide)
 		const F = frameAt( phiC, Db );		// (the back's frame: z 0 the back, +z into the room)
 		if ( o.shape === 'circle' ) {
 
@@ -1776,7 +1780,7 @@ export class Luminara {
 	 */
 	_shelving( add, F, o, shape ) {
 
-		const M = this.materials, t = 0.045, d = o.depth;		// (shelf thickness)
+		const M = { ...this.materials, wall: this.materials.shelfWall, lacquer: this.materials.shelfLacquer }, t = 0.045, d = o.depth;		// (its own wall and lacquer: denser in the bake; t: the shelves' thickness)
 		const cabTop = o.y0 + ( o.cab ?? 0.83 ), spring = o.y1 - o.rc;		// (the cabinet: as the close-ups', about a third of the niche)
 		const out = new THREE.Vector3( 0, 0, 1 ).transformDirection( F ).negate(), opening = new THREE.Vector3( 0, 0, d + 0.02 ).applyMatrix4( F );
 		const clip = new THREE.Vector4( out.x, out.y, out.z, - out.dot( opening ) );		// (a strip's light only inside its niche)
@@ -2193,13 +2197,33 @@ export class Luminara {
 	/** The static shell's meshes that take baked light (in a fixed order: the lightmaps' shell matches it by place). */
 	bakeTargets() {
 
-		const M = this.materials, set = [ M.wall, M.ceiling, M.lacquer, M.floor, M.border, M.rug ];
+		const M = this.materials, set = [ M.wall, M.ceiling, M.lacquer, M.floor, M.border, M.rug, M.shelfWall, M.shelfLacquer ];
 		return this.group.children.filter( o => o.isMesh && set.includes( o.material ) );
 
 	}
 
 	/** The procedural shell's hash (as built: rebuild), the lightmaps' check that they are its. */
-	shellHash() { return this._hash; }
+	shellHash() { return this._packHash ? `${ this._hash }-${ this._packHash }` : this._hash; }
+
+	/** The pack's things as placed (furniture, ornaments: the bake's occluders), hashed: a moved or rebuilt ornament's shadow is in the old maps. */
+	_computePackHash( pack ) {
+
+		pack.updateMatrixWorld( true );
+		let s = '';
+		const b = new THREE.Box3();
+		pack.traverse( o => {
+
+			if ( ! o.isMesh || ! o.visible ) return;
+			const g = o.geometry;
+			b.setFromObject( o );
+			s += `${ ( g.index ?? g.attributes.position ).count }:${ [ b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z ].map( v => v.toFixed( 3 ) ).join( ',' ) };`;
+
+		} );
+		let h = 2166136261;
+		for ( let i = 0; i < s.length; ++ i ) h = Math.imul( h ^ s.charCodeAt( i ), 16777619 ) >>> 0;
+		return h.toString( 16 );
+
+	}
 
 	_computeHash() {
 
@@ -2223,7 +2247,7 @@ export class Luminara {
 
 		const { nodes, mapOf } = this._bakeSrc, meta = nodes[ 'bake-meta' ]?.userData;
 		if ( ! meta?.hash || NOBAKE ) return;
-		if ( meta.hash !== this._hash ) { console.warn( `Luminara: the shell changed since its lightmaps were baked (${ meta.hash } -> ${ this._hash }; tools/luminara-bake.mjs): not used` ); return; }
+		if ( meta.hash !== this.shellHash() ) { console.warn( `Luminara: the shell or its furniture / ornaments changed since its lightmaps were baked (${ meta.hash } -> ${ this.shellHash() }; tools/luminara-bake.mjs): not used` ); return; }
 		const T = this.bakeTargets();
 		if ( T.some( ( _, i ) => ! nodes[ `shell-${ i }` ] ) ) return;
 		for ( const [ i, m ] of T.entries() ) {
@@ -2406,7 +2430,6 @@ export class Luminara {
 		const mapOf = name => { let t = null; nodes[ name ]?.traverse( o => { if ( o.material?.map ) t = o.material.map; } ); return t; };
 		// the textures on the swatches
 		this._bakeSrc = { nodes, mapOf };
-		this._applyBake();
 		const marble = mapOf( 'marble' ), rugMap = mapOf( 'rug' );
 		if ( rugMap ) { rugMap.colorSpace = THREE.SRGBColorSpace; rugMap.anisotropy = 8; M.rug.map = rugMap; M.rug.color.set( '#ffffff' ); M.rug.needsUpdate = true; }
 		for ( const [ hour, name ] of [ [ 'day', 'sky-day' ], [ 'sunset', 'sky-sunset' ], [ 'dusk', 'sky-dusk' ], [ 'night', 'sky-night' ], [ 'day', 'sky' ] ] ) {
@@ -2512,7 +2535,7 @@ export class Luminara {
 			for ( const l of g.userData.lights ?? [] ) { l.userData.base ??= l.intensity; ( this.ornamentLights ??= [] ).push( l ); }		// (its own lights: with the sconces, updateLights)
 			g.traverse( c => { if ( c.isMesh ) {
 
-				c.castShadow = ! [ c.material ].flat().some( m => m.userData.clear ); c.receiveShadow = true;		// (glass: no shadow)
+				c.castShadow = ! c.userData.noShadow && ! [ c.material ].flat().some( m => m.userData.clear || m.blending === THREE.AdditiveBlending ); c.receiveShadow = true;		// (glass, a glow, a lamp's own bulb: no shadow)
 				for ( const m of [ c.material ].flat() ) {
 
 					if ( m.userData.clear ) { if ( ! this.clear.includes( m ) ) this.clear.push( m ); continue; }		// (clearglass.js's: its mode with the venue's)
@@ -2714,6 +2737,8 @@ export class Luminara {
 			}
 
 		} );
+		this._packHash = this._computePackHash( pack );		// (the bake's occluders as placed: the maps' check, _applyBake)
+		this._applyBake();
 		return pack;		// (load(): compiled, then into the group)
 
 	}
