@@ -38,11 +38,13 @@
 # floor map, public/berlinhall/floor.bin from tools/hall-floor.mjs): its y's here are heights above the
 # floor under the phone (1.30; 1.20 leaning in to the screen), and each change of floor is taken as a
 # step in time with the walk: down the terrace's two steps on the way in, and off the stage's 0.61 m
-# front edge in one stride into the stalls. Between the two the walks stay on the stage itself (x -1.3..1.3,
-# not the choir's riser behind it), 0.4 m or more clear of the case and the bench (round the piano by its
+# front edge in one stride into the stalls. Between the two the walks stay on the stage (x -1.3..1.3) and, once,
+# the riser behind it (x -5.2..-1.3, |z| < 3.9; not the choir above it), 0.4 m or more clear of the case and the
+# bench (round the piano by its
 # keyboard side and the audience side); walking at most 1.5 m/s at a move's peak; the busts are looked at
-# standing still (1.10, 2.20), only the phone turning; once, during the Schinkel line, up the steps behind the
-# stage to the side terrace's second level (0.35) and down again; the round of the piano completed (keyboard side
+# standing still (1.10, 2.20), only the phone turning; once, over the Schinkel and the rebuilt lines, a loop deep
+# into the stage (up the riser behind it to the foot of the choir and round back to the piano), looking about all
+# the way; the round of the piano completed (keyboard side
 # and audience side in the rebuilt line, tail and back in the shape-and-walls line) at its left front (the bass end
 # of the keyboard, -1.20, 0.95), stayed at until the echo line. The end: seated in the first row of the stalls
 # (5.30, 3.75; eye 1.20 m), the screen (facing +z) seen at an angle.
@@ -91,25 +93,26 @@ timeline:
   # the door half open (1.0 s): the focus going over to the hall (0.8 s)
   - after: 0.3
     focus: { auto: true, duration: 0.8, ease: inOutSine }
-  # a zoom in on the piano (~2 s) while stepping slowly on along the terrace: the screen powering on
-  - after: 2.0
+  # the screen powers on (2.8 s: its boot artwork 3.3 s, its chime 5.0 s); the house lights and the chandeliers
+  # come up together (4 s)
+  - after: 1.8
+    screen: on
+    duration: 4
+    ease: inOutSine
+    set:
+      Lighting/Preset: House lights up
+  # a zoom in on the piano (~2 s) while stepping slowly on along the terrace: the screen booting
+  - after: 0.2
     camera:
       duration: 2.7
       ease: inOutSine
       path:
         - { position: [ -2.05, 1.30, 6.75 ], target: [ 0.00, 1.05, 0.20 ], fov: 31 }
         - { position: [ -1.95, 1.30, 6.50 ], target: [ 0.00, 1.05, 0.20 ], fov: 31 }
-  # the screen powers on; the house lights and the chandeliers come up together (4 s)
-  - after: 1.0
-    screen: on
-    duration: 4
-    ease: inOutSine
-    set:
-      Lighting/Preset: House lights up
   # the look round while walking on, one walk (~1.2 m/s: speeding up, steady, slowing down) off the terrace,
   # down the side step and across the stage to the keyboard: back out and left (the organ and the choir
   # behind the stage) ...
-  - after: 1.7
+  - after: 2.7
     camera:
       duration: 1.8
       ease: in
@@ -124,8 +127,10 @@ timeline:
       path:
         - { position: [ -0.90, 1.30, 4.60 ], target: [ 1.00, 2.80, -4.00 ], fov: 70 }
         - { position: [ -0.54, 1.30, 3.96 ], target: [ 12.00, 2.80, 5.00 ], fov: 70 }
+  - after: 0.65    # Assistant (8.15 s, the chime's end + 0.35): 晚上好，我是智慧钢琴助手小音。今天想听点什么？ (during the look right)
+    midi: { play: yin/berlinhall-good-evening.mid, roll: voice, think: 0, subtitle: 晚上好，我是智慧钢琴助手小音。今天想听点什么？ }
   # ... and back to the piano, arriving at the keyboard (beside the bench, facing the screen)
-  - after: 1.5
+  - after: 0.85
     camera:
       duration: 4.6
       ease: out
@@ -133,10 +138,10 @@ timeline:
         - { position: [ -0.10, 1.30, 3.20 ], target: [ 0.00, 1.00, 0.30 ], fov: 68 }
         - { position: [ 0.55, 1.30, 2.10 ], target: [ 0.00, 1.00, 0.20 ], fov: 64 }
         - { position: [ 0.85, 1.30, 1.55 ], target: [ 0.00, 1.00, 0.10 ], fov: 62 }
-  - after: 0.35    # Assistant: 晚上好，我是智慧钢琴助手小音。今天想听点什么？ (as the walk to the piano begins)
-    midi: { play: yin/berlinhall-good-evening.mid, roll: voice, think: 0, subtitle: 晚上好，我是智慧钢琴助手小音。今天想听点什么？ }
+  - after: 4.1    # User (13.10 s), with the greeting's 今天想听点 (4.95 s into it), after the first look right: 嚯——这屋子可真够气派的！
+    audio: { play: user/berlinhall/brilliant.opus, volume: 0.25 }
   # leaning in beside the end of the bench: the screen and the keys, close (~2 s)
-  - after: 4.25    # (arriving at the piano)
+  - after: 0.5    # (arriving at the piano)
     camera:
       duration: 1.2
       ease: inOutSine
@@ -149,9 +154,7 @@ timeline:
       ease: inOutSine
       path:
         - { position: [ 0.95, 1.30, 2.20 ], target: [ -9.00, 4.50, 2.00 ], fov: 70 }
-  - after: 0.3    # User, over the greeting (as it says 智慧钢琴助手): 嚯——这屋子可真够气派的！
-    audio: { play: user/berlinhall/brilliant.opus, volume: 0.25 }
-  - after: 1.3    # up at the ceiling and the chandeliers
+  - after: 1.6    # up at the ceiling and the chandeliers
     camera:
       duration: 1.8
       ease: inOutSine
@@ -196,8 +199,9 @@ timeline:
       path:
         - { position: [ -1.10, 1.30, 2.15 ], target: [ 6.00, 10.00, 1.00 ], fov: 70 }
 
-  # Assistant: 它最早是建筑师申克尔设计的剧院……  from the back of the stage up the steps behind it (0.17, then the side terrace's
-  # second level, 0.35), towards the organ and the choir; standing there, the hall over the piano
+  # Assistant: 它最早是建筑师申克尔设计的剧院……  deep into the stage: up the 0.17 riser behind it, along its +z side to the
+  # foot of the choir (x -5.2), across it and round to its -z side, the phone looking about all the way (the organ, its
+  # pipes up high, the +z wall's corner and balcony, the choir's seats close, the -z corner, the ceiling over the hall) ...
   - gap: 0.3
     midi: { play: yin/berlinhall-schinkel-1821.mid, roll: voice, think: 0.4, subtitle: 它最早是建筑师申克尔设计的剧院，一八二一年落成。开幕那年，韦伯的歌剧《魔弹射手》就在这里首演。 }
   # down from the ceiling to the organ and the choir behind the stage (Schinkel's theatre), round by the +z side
@@ -209,39 +213,40 @@ timeline:
       path:
         - { position: [ -1.10, 1.30, 2.10 ], target: [ -1.00, 5.00, 10.00 ], fov: 70 }
         - { position: [ -1.10, 1.30, 2.10 ], target: [ -10.00, 6.00, 4.00 ], fov: 70 }
-  - after: 1.7    # (walking up towards the organ and the choir)
+  - after: 1.7    # (the walk in: 10.0 m in 11.5 s, ending with the line: the walk back goes on at once)
     camera:
-      duration: 6.5
+      duration: 11.5
       ease: inOutSine
       path:
-        - { position: [ -2.30, 1.30, 3.00 ], target: [ -10.00, 6.00, 3.50 ], fov: 70 }
-        - { position: [ -3.30, 1.30, 4.15 ], target: [ -10.00, 5.80, 2.00 ], fov: 70 }
-        - { position: [ -4.10, 1.30, 5.00 ], target: [ -10.00, 5.50, 0.50 ], fov: 70 }
-  - after: 6.5    # (turning round on the step: the hall across the piano below)
-    camera:
-      duration: 2.5
-      ease: inOutSine
-      path:
-        - { position: [ -4.10, 1.30, 5.00 ], target: [ 8.00, 2.00, -8.00 ], fov: 66 }
+        - { position: [ -2.20, 1.30, 3.10 ], target: [ -10.00, 6.50, 3.00 ], fov: 70 }    # the organ
+        - { position: [ -3.40, 1.30, 3.60 ], target: [ -10.00, 9.00, 0.00 ], fov: 70 }    # its pipes, up high
+        - { position: [ -4.60, 1.30, 2.60 ], target: [ -7.00, 5.00, 9.00 ], fov: 70 }     # the +z wall's corner, its balcony
+        - { position: [ -5.20, 1.30, 0.80 ], target: [ -10.00, 3.20, 1.00 ], fov: 66 }    # the choir's seats, close
+        - { position: [ -5.20, 1.30, -1.00 ], target: [ -7.00, 5.00, -9.00 ], fov: 70 }   # the -z wall's corner
+        - { position: [ -4.40, 1.30, -2.80 ], target: [ 6.00, 11.00, -4.00 ], fov: 70 }   # round: the ceiling over the hall
 
-  # Assistant: 二战末期……  down the steps, across the keyboard's side (clear of the bench) and down the front of the
-  # stage (clear of the case) to its -z side, beyond the tail
+  # Assistant: 二战末期……  ... and back: along the riser's -z side, behind the piano's tail (1 m or more clear) to the
+  # keyboard's side, then down the keyboard's side (clear of the bench) and the front of the stage (clear of the
+  # case) to its -z side, beyond the tail; still looking about (the -z wall's upper tier, the case and its open lid
+  # close, a chandelier, the whole hall to its back wall, the +z wall's busts, the stalls)
   - gap: 0.2
     midi: { play: yin/berlinhall-rebuilt-1984.mid, roll: voice, think: 0.4, subtitle: 二战末期，大楼几乎被炸毁，后来按原样重建，一九八四年作为音乐厅重新开放。一九八九年圣诞节，伯恩斯坦就在这里指挥了贝多芬第九交响曲。 }
-  - after: 2.0
+  - after: 0.0    # (12.5 m in 15.8 s: on at once, no standing about)
     camera:
-      duration: 12
+      duration: 15.8
       ease: inOutSine
       path:
-        - { position: [ -3.10, 1.30, 3.80 ], target: [ 8.00, 2.00, -8.00 ], fov: 68 }
-        - { position: [ -1.90, 1.30, 2.50 ], target: [ 8.00, 2.10, -6.00 ], fov: 70 }
-        - { position: [ -0.90, 1.30, 1.80 ], target: [ 8.00, 2.20, -4.00 ], fov: 70 }
-        - { position: [ 0.30, 1.30, 1.75 ], target: [ 8.00, 2.20, -3.00 ], fov: 70 }
-        - { position: [ 1.18, 1.30, 0.90 ], target: [ 8.00, 2.10, -2.00 ], fov: 70 }
+        - { position: [ -4.40, 1.30, -2.80 ], target: [ 6.00, 11.00, -4.00 ], fov: 70 }
+        - { position: [ -3.00, 1.30, -3.20 ], target: [ 12.00, 6.50, -10.00 ], fov: 70 }   # the -z wall's upper tier
+        - { position: [ -2.20, 1.30, -1.20 ], target: [ 0.00, 1.10, -0.40 ], fov: 62 }    # the case, the open lid, close
+        - { position: [ -2.00, 1.30, 1.20 ], target: [ 8.00, 12.00, 1.00 ], fov: 70 }     # up: a chandelier
+        - { position: [ -0.90, 1.30, 1.80 ], target: [ 26.00, 4.00, 0.00 ], fov: 70 }     # the whole hall to its back wall
+        - { position: [ 0.30, 1.30, 1.75 ], target: [ 10.00, 4.50, 10.00 ], fov: 70 }     # the +z wall's busts
+        - { position: [ 1.18, 1.30, 0.90 ], target: [ 8.00, 2.10, -2.00 ], fov: 70 }      # the stalls
         - { position: [ 1.18, 1.30, -0.40 ], target: [ 8.00, 2.00, 0.00 ], fov: 70 }
         - { position: [ 1.00, 1.30, -1.90 ], target: [ 8.00, 2.00, 0.00 ], fov: 70 }
   # User, over its last word, to the piano: 哎哟，那可是有年头了。那……你们这儿听音乐，跟别处有啥不一样吗？
-  - after: 15.58
+  - after: 17.58
     audio: { play: user/berlinhall/whats-different.opus, volume: 0.33 }
   - after: 0.2
     camera:
@@ -569,29 +574,21 @@ timeline:
         - { position: [ 5.30, 1.20, 3.75 ], target: [ 0.00, 1.10, 0.30 ], fov: 60 }
 
   # Liebestraum: 2 s after the line's end (the gap counts from the player's 0.5 s tail), from just before its
-  # first note (5.05 s); 2 s later the light fades to Spotlight. From here on only `after:` (a `gap:` would wait
-  # for the whole piece)
+  # first note (5.05 s); 0.2 s later, over its first bars, the user whispers: 欸这台琴卖多少钱？ and someone behind
+  # (the vendor, standing in the second row, 1.45 m back, mouth 1.62 m above the stalls' floor, facing the seated
+  # user) answers 0.5 s after the speech: 想买啊你？关注我视频号就送你一台啊。 (level as in premiere's closing); the
+  # phone turns a little that way. 2 s after the music starts the light fades to Spotlight. From here on only
+  # `after:` (a `gap:` would wait for the whole piece)
   - gap: 1.5
     midi: { play: songs/liszt-liebestraum3.transkun.mid, roll: music, from: 4.8 }
-  - after: 2.0
+  - after: 0.2
+    audio: { play: user/berlinhall/how-much-whisper.opus, volume: 0.16 }
+  - after: 1.8
     duration: 4
     ease: inOutSine
     set:
       Lighting/Preset: Spotlight
-  # standing now: the operator's bursts back on (off while walking and pointing)
-  - after: 1.0
-    handheld: { bursts: true }
-    camera:
-      duration: 2.5
-      ease: inOutSine
-      path:
-        - { position: [ 5.30, 1.20, 3.75 ], target: [ 0.00, 1.10, 0.30 ], fov: 56 }
-  # User, whispering: 欸这台琴卖多少钱？ Someone behind (the vendor, standing in the second row, 1.45 m back,
-  # mouth 1.62 m above the stalls' floor, facing the seated user) answers 0.5 s after the speech: 想买啊你？关注我视频号就送你一台啊。
-  # (level as in premiere's closing); the phone turns a little that way
-  - after: 3.5
-    audio: { play: user/berlinhall/how-much-whisper.opus, volume: 0.16 }
-  - after: 1.86
+  - after: 0.06
     audio: { play: vendor/follow-me.opus, volume: 3.6, position: [ 6.52, 1.01, 4.54 ], facing: [ 5.30, 0.59, 3.75 ] }
   - after: 0.4
     camera:
@@ -599,6 +596,14 @@ timeline:
       ease: inOutSine
       path:
         - { position: [ 5.31, 1.20, 3.77 ], target: [ 0.20, 1.10, 0.70 ], fov: 56 }
+  # standing now: the operator's bursts back on (off while walking and pointing); back to the stage
+  - after: 1.6
+    handheld: { bursts: true }
+    camera:
+      duration: 2.5
+      ease: inOutSine
+      path:
+        - { position: [ 5.30, 1.20, 3.75 ], target: [ 0.00, 1.10, 0.30 ], fov: 56 }
   # the end: the music fades out (3 s) a few seconds after the vendor's line
   - after: 3.5
     midi: { stop: 3 }
