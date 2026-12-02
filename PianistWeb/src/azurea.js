@@ -23,6 +23,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PlaneMirror, chainCompile } from './mirror.js';
+import { parallaxUniforms, addParallaxAll } from './parallax.js';
 import { clock, RENDER_OPTS } from './rendermode.js';
 import { PoolWater, patchPoolWater } from './water.js';
 import { Ocean, OCEAN_GLSL } from './ocean.js';
@@ -757,6 +758,9 @@ export class Azurea {
 		this.view = { maxDistance: 34, maxPolarAngle: Math.PI * 0.56 };
 		this.background = new THREE.Color( '#cfe6f5' );
 		this.precompile = null;		// async ( object ): its shaders compiled as the frame will draw them (main.js)
+		// the probe's reflections parallax-corrected (src/parallax.js): the room a box (its side walls, the glass wall's
+		// nearest point to the front wall, the floor, the ceiling), the probe's centre set by main.js (setProbeCentre)
+		this.parallax = parallaxUniforms( { box: { min: [ WALL.x0, 0, glassZ( GLASS.cx ) ], max: [ WALL.x1, H, WALL.z1 ] } } );
 		// the open sea's surface (src/ocean.js: its sea state from the preset: wind, swell)
 		this.ocean = new Ocean( this._seaState() );
 		// the sky (src/sky.js: an atmosphere, stars, thin cloud; the photos' land in front of it)
@@ -1262,6 +1266,7 @@ export class Azurea {
 
 		}
 		if ( this.pack ) this.group.add( this.pack );
+		addParallaxAll( this.group, this.parallax );
 		this.updateLights();
 
 	}
@@ -1700,9 +1705,13 @@ export class Azurea {
 
 	}
 
+	/** The room probe's capture point (main.js, after each capture): its reflections parallax-corrected round it (the path tracer: none). */
+	setProbeCentre( p ) { this.parallax.uPxCentre.value.copy( p ); this.parallax.uPxOn.value = this.mode === 'pathtrace' ? 0 : 1; }
+
 	setMode( mode ) {
 
 		this.mode = mode;
+		if ( this.mode === 'pathtrace' ) this.parallax.uPxOn.value = 0;
 		this.setClear();
 		const pt = mode === 'pathtrace';
 		// (the path tracer: the sky and the sea its environment, captured: skyEnvironment; the water a volume)
@@ -1943,6 +1952,7 @@ export class Azurea {
 			const pack = this._build( gltf );
 			S.pack = 'compile';
 			await nextFrame();
+			addParallaxAll( pack, this.parallax );
 			await this.precompile?.( pack );
 			await this.precompile?.( this.scene );
 			this.group.add( pack );
