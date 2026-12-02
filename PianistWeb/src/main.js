@@ -283,7 +283,23 @@ const renderPass = new RenderPass( scene, camera );
 const gtaoPass = new GTAOPass( scene, camera, 1, 1 );
 excludeFromGTAO( gtaoPass );		// the additive MIDI roll must not occlude
 gtaoPass.output = GTAOPass.OUTPUT.Default;
-const bloomPass = new UnrealBloomPass( new THREE.Vector2( 1, 1 ), settings.bloom, 0.6, 0.92 );
+// Bloom after the exposure: its threshold in exposed scene-linear units (what the tone mapping sees, 1 ≈ the curve's
+// white), the same whatever the preset's or the auto exposure's adaptation. The buffer stays unexposed (the offline
+// accumulation, the meter read it): thresholding the unexposed light at T / exposure and adding it there is the
+// same image as bloom on the exposed light (UnrealBloomPass's high pass passes a pixel whole above its threshold, its
+// blur is linear), so the pass is given T / renderer.toneMappingExposure at each render. A venue preset's
+// bloomThreshold is in these units too.
+export const BLOOM_THRESHOLD = 1.6;
+const bloomPass = new UnrealBloomPass( new THREE.Vector2( 1, 1 ), settings.bloom, 0.6, BLOOM_THRESHOLD );
+bloomPass.exposedThreshold = BLOOM_THRESHOLD;
+{
+
+	const render = bloomPass.render.bind( bloomPass );
+	bloomPass.render = ( ...a ) => { bloomPass.threshold = bloomPass.exposedThreshold / Math.max( renderer.toneMappingExposure, 1e-4 ); render( ...a ); };
+
+}
+/** A bloom threshold in exposed units as the unexposed buffer's (the path tracer's finish, ptpost.js). */
+const bloomUnexposed = t => t / Math.max( renderer.toneMappingExposure, 1e-4 );
 const outputPass = withToneMix( new OutputPass() );
 composer.addPass( renderPass );
 composer.addPass( gtaoPass );
@@ -753,7 +769,7 @@ function ptPostParams() {
 
 	// (bloom as applyBloom's: with GI on, or where the venue's preset asks for it; the GI-off raster has none)
 	const own = ! bloomChosen && venue?.light.bloom !== undefined, on = settings.gi || own;
-	return { saturation: venue?.light.saturation ?? 1, bloom: on ? ( own ? venue.light.bloom : settings.bloom ) : 0, bloomThreshold: venue?.light.bloomThreshold ?? 0.92, dither: true };
+	return { saturation: venue?.light.saturation ?? 1, bloom: on ? ( own ? venue.light.bloom : settings.bloom ) : 0, bloomThreshold: bloomUnexposed( venue?.light.bloomThreshold ?? BLOOM_THRESHOLD ), dither: true };
 
 }
 
@@ -901,7 +917,7 @@ function applyBloom() {
 
 	const own = ! bloomChosen && venue?.light.bloom !== undefined;
 	bloomPass.strength = own ? venue.light.bloom : settings.bloom;
-	bloomPass.threshold = venue?.light.bloomThreshold ?? 0.92;
+	bloomPass.exposedThreshold = venue?.light.bloomThreshold ?? BLOOM_THRESHOLD;		// (exposed units: its render divides by the exposure)
 	bloomPass.enabled = ( settings.gi || own ) && bloomPass.strength > 0;
 
 }
@@ -1556,7 +1572,7 @@ const scriptPlayer = new ScriptPlayer( {
 	getDoor: which => venue.door?.( which ) ?? 0,
 	focus: f => setFocus( f ),		// (the script's `focus:`: the lens's focus held / released)
 	// what a preset leaves unset is (for a fade's numbers: the Berlin hall's Recital sets them, its Spotlight not)
-	lightDefaults: () => ( { saturation: 1, bloom: settings.gi ? settings.bloom : 0, bloomThreshold: 0.92 } ),
+	lightDefaults: () => ( { saturation: 1, bloom: settings.gi ? settings.bloom : 0, bloomThreshold: BLOOM_THRESHOLD } ),
 	setRollMode: mode => roll.setMode( mode ),
 	setSubtitle: text => roll.setSubtitle( text ),
 	setStatus: ( status, level ) => roll.setStatus( status, level ),

@@ -69,9 +69,9 @@ export const BERLIN_PRESETS = {
 	// over the lit bulbs only: the walls stay under ~1.6 in the HDR buffer, the organ's highlights
 	// ~3, the bulbs reach 7-10
 	'Spotlight': { key: 0, keyColor: '#fff1de', top: 1000, topColor: '#fff0dc', topAngle: 15, wash: 0.04, washColor: '#ffd9ad', house: 0.06, houseColor: '#ffc98a', lamps: 0.15, env: 0.12, exposure: 1.25 },
-	'Recital': { key: 900, keyColor: '#fff4e6', top: 420, topColor: '#ffeedd', topAngle: 24, wash: 2, washColor: '#ffe9d2', house: 0.3, houseColor: '#ffe6c6', lamps: 0.5, env: 0.1, exposure: 0.75, tone: 'ACES', saturation: 0.75, bloom: 0.3, bloomThreshold: 4 },
-	'House lights up': { key: 600, keyColor: '#fff4e6', top: 260, topColor: '#ffeedd', topAngle: 24, wash: 1.5, washColor: '#ffe9d2', house: 1, houseColor: '#ffeedd', lamps: 1, env: 0.15, exposure: 0.56, tone: 'ACES', saturation: 0.75, bloom: 0.3, bloomThreshold: 4 },
-	'Rehearsal': { key: 500, keyColor: '#ffffff', top: 250, topColor: '#fff8ee', topAngle: 26, wash: 5, washColor: '#f6f1e8', house: 0.6, houseColor: '#fff4e8', lamps: 0.3, env: 0.2, exposure: 0.62, tone: 'ACES', saturation: 0.7, bloom: 0.25, bloomThreshold: 4 },
+	'Recital': { key: 900, keyColor: '#fff4e6', top: 420, topColor: '#ffeedd', topAngle: 24, wash: 2, washColor: '#ffe9d2', house: 0.3, houseColor: '#ffe6c6', lamps: 0.5, env: 0.1, exposure: 0.75, tone: 'ACES', saturation: 0.75, bloom: 0.3, bloomThreshold: 5.1 },
+	'House lights up': { key: 600, keyColor: '#fff4e6', top: 260, topColor: '#ffeedd', topAngle: 24, wash: 1.5, washColor: '#ffe9d2', house: 1, houseColor: '#ffeedd', lamps: 1, env: 0.15, exposure: 0.56, tone: 'ACES', saturation: 0.75, bloom: 0.3, bloomThreshold: 3.81 },
+	'Rehearsal': { key: 500, keyColor: '#ffffff', top: 250, topColor: '#fff8ee', topAngle: 26, wash: 5, washColor: '#f6f1e8', house: 0.6, houseColor: '#fff4e8', lamps: 0.3, env: 0.2, exposure: 0.62, tone: 'ACES', saturation: 0.7, bloom: 0.25, bloomThreshold: 4.22 },
 };
 const CHANDELIER_CD = 45;		// each chandelier's intensity (cd) at house = 1
 
