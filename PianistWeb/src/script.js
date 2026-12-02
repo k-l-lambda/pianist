@@ -46,6 +46,9 @@
 //       camera:                    # a move from wherever the camera is, through the keys
 //         duration: 6
 //         ease: inOutSine          # linear | inOutSine | inOutCubic | in | out
+//         timing: arc              # arc (default): even speed along the path (position and target each
+//                                  # by its own length); keys: each key at an even share of the time (the
+//                                  # speed set by the keys' spacing: a long smooth move with its own pace)
 //         path:
 //           - { position: [ 0.3, 1.25, 1.1 ], target: [ 0, 0.9, -0.2 ] }
 //           - { position: [ 0, 1.2, 0.6 ], target: [ 0, 0.85, -0.2 ], fov: 30 }
@@ -418,6 +421,7 @@ export class ScriptPlayer {
 					move: true,
 					duration: Math.max( 0.01, Number( c.duration ?? 3 ) ),
 					ease: EASE[ c.ease ?? 'inOutSine' ] ?? EASE.inOutSine,
+					byKeys: c.timing === 'keys',
 					keys: keys.map( ( k, j ) => ( {
 						position: vec( k.position, `${ where }.camera.path[${ j }].position` ),
 						target: vec( k.target, `${ where }.camera.path[${ j }].target` ),
@@ -647,7 +651,8 @@ export class ScriptPlayer {
 		if ( m ) {
 
 			const u = m.ease( THREE.MathUtils.clamp( ( this.time - m.t0 ) / m.duration, 0, 1 ) );
-			this._pose( m.position.getPointAt( u ), m.target.getPointAt( u ), m.fov( u ) );
+			const at = m.byKeys ? 'getPoint' : 'getPointAt';		// (timing: keys: the curves' own parameter, a key at each even share)
+			this._pose( m.position[ at ]( u ), m.target[ at ]( u ), m.fov( u ) );
 
 		}
 
@@ -727,7 +732,7 @@ export class ScriptPlayer {
 				for ( const k of keys ) fovs.push( f = k.fov ?? f );
 				const curve = pts => pts.length > 2 ? new THREE.CatmullRomCurve3( pts, false, 'centripetal' ) : new THREE.LineCurve3( pts[ 0 ], pts[ 1 ] );
 				const move = {
-					t0, duration: c.duration, ease: c.ease,
+					t0, duration: c.duration, ease: c.ease, byKeys: c.byKeys,
 					position: curve( keys.map( k => k.position ) ),
 					target: curve( keys.map( k => k.target ) ),
 					fov: u => {
