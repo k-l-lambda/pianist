@@ -27,11 +27,13 @@ export const RENDER_OPTS = RENDER ? {
 	hdrPeak: Number( get( 'hdrpeak' ) ?? 1000 ),		// its highlights' peak, nits
 	// auto exposure (main.js autoExposure): the frame's own metered light sets its exposure (ae=0: the presets' as on the page);
 	// aes its strength (1: the frame's alone; below, mixed in log with the preset's), aelim its range in EV either side of
-	// the reference, aew the handheld camera's window (s: the mean of the past aew s of metered light)
+	// the reference, aew the handheld camera's window (s: the mean of the past aew s of metered light), aehigh the
+	// highlights' ceiling (stops); the meter clips each sample to the mean -1/+0.4 stop first (main.js)
 	ae: get( 'ae' ) !== '0',
 	aeStrength: Number( get( 'aes' ) ?? 1 ),
 	aeLimit: Number( get( 'aelim' ) ?? 2.5 ),
 	aeWindow: Number( get( 'aew' ) ?? 0.8 ),
+	aeHighlights: Number( get( 'aehigh' ) ?? 3.9 ),		// stops: the highlights' log cube mean at most that far over middle grey
 	aeLog: get( 'aelog' ) === '1',		// each frame's meter and exposure to the console (a warning: the driver prints it)
 	dither: get( 'dither' ) !== '0',
 	filter: Number( get( 'filter' ) ?? 1.25 ),		// the resolve's window radius (output px)

@@ -321,20 +321,33 @@ const meterPass = new ( class extends Pass {
 		this.needsSwap = false;
 		this.enabled = false;
 		this.target = new THREE.WebGLRenderTarget( 1, 1, { type: THREE.FloatType, depthBuffer: false } );
-		// the mean log luminance (centre-weighted, a 16 x 32 grid) of the linear frame times the author's exposure
+		this.buf = new Float32Array( 4 );
+		// the metered light (centre-weighted, a 16 x 32 grid) of the linear frame times the author's exposure:
+		//   r the log mean with each sample held within 1 stop under and 0.4 over the first mean (a camera's matrix
+		//     metering: a bright minority of the frame, a doorway's gap, a window, pulls it down only so far)
+		//   g the highlights' cube mean, log (the light of the bright things, weighted by their area)
+		//   b the plain log mean
 		this.quad = new FullScreenQuad( new THREE.ShaderMaterial( {
 			uniforms: { tDiffuse: { value: null }, uScale: { value: 1 } },
 			vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
 			fragmentShader: `uniform sampler2D tDiffuse; uniform float uScale;
+				const float LN2 = 0.693147;
 				void main() {
-					float s = 0.0, w = 0.0;
+					float s = 0.0, w = 0.0, h = 0.0;
 					for ( int j = 0; j < 32; ++ j ) for ( int i = 0; i < 16; ++ i ) {
 						vec2 uv = ( vec2( float( i ), float( j ) ) + 0.5 ) / vec2( 16.0, 32.0 ), d = ( uv - 0.5 ) * 2.0;
 						float k = exp( - 1.5 * dot( d, d ) );
-						float l = dot( texture2D( tDiffuse, uv ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-						s += k * log( l * uScale + 1e-4 ); w += k;
+						float l = dot( texture2D( tDiffuse, uv ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * uScale + 1e-4;
+						s += k * log( l ); w += k; h += k * l * l * l;
 					}
-					gl_FragColor = vec4( s / w, 0.0, 0.0, 1.0 );
+					float m = s / w, c = 0.0;
+					for ( int j = 0; j < 32; ++ j ) for ( int i = 0; i < 16; ++ i ) {
+						vec2 uv = ( vec2( float( i ), float( j ) ) + 0.5 ) / vec2( 16.0, 32.0 ), d = ( uv - 0.5 ) * 2.0;
+						float k = exp( - 1.5 * dot( d, d ) );
+						float l = dot( texture2D( tDiffuse, uv ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * uScale + 1e-4;
+						c += k * clamp( log( l ), m - LN2, m + 0.4 * LN2 );
+					}
+					gl_FragColor = vec4( c / w, log( max( h / w, 1e-12 ) ) / 3.0, m, 1.0 );
 				}`,
 			depthTest: false, depthWrite: false,
 		} ) );
@@ -601,7 +614,8 @@ function refocusFrom( buf, t ) {
 // the light holds, over / under for a moment when it jumps.
 const AE_REF = 0.56, AE_CAL_L = 0.0491, AE_K = AE_REF * AE_CAL_L;
 settings.autoExposure = RENDER ? RENDER_OPTS.ae : params.get( 'ae' ) === '1';
-const AE = { strength: RENDER ? RENDER_OPTS.aeStrength : 1, limit: RENDER ? RENDER_OPTS.aeLimit : 2.5, window: RENDER ? RENDER_OPTS.aeWindow : 0.8, last: null };
+const AE = { strength: RENDER ? RENDER_OPTS.aeStrength : 1, limit: RENDER ? RENDER_OPTS.aeLimit : 2.5, window: RENDER ? RENDER_OPTS.aeWindow : 0.8,
+	highlights: RENDER ? ( RENDER_OPTS.aeHighlights ?? 3.9 ) : Number( params.get( 'aehigh' ) ?? 3.9 ), last: null };		// (stops: the highlights over middle grey at most)
 const EXPOSURE_LAG = 0.6, EXPOSURE_LAG_K = 0.75;
 const ae = { factor: 1, hist: [], buf: new Float32Array( 4 ), v: null, pending: false };
 // ?fixexp=<v>: the lights' exposure fixed at v whatever the preset (theirs is an adaptation of its own: Spotlight
@@ -636,12 +650,13 @@ function updateExposureLag() {
 		return;
 
 	}
-	const t = clock.now() / 1000, from = v => settings.autoExposure ? autoExposureFrom( v, t ) : exposureLagFrom( v, t );
-	if ( RENDER ) { renderer.readRenderTargetPixels( meterPass.target, 0, 0, 1, 1, ae.buf ); from( ae.buf[ 0 ] ); }
+	const t = clock.now() / 1000, from = ( v, hi, plain ) => settings.autoExposure ? autoExposureFrom( v, t, hi, plain ) : exposureLagFrom( v, t );
+	const m = meterPass.buf;
+	if ( RENDER ) { renderer.readRenderTargetPixels( meterPass.target, 0, 0, 1, 1, m ); from( m[ 0 ], m[ 1 ], m[ 2 ] ); }
 	else if ( ! ae.pending ) {
 
 		ae.pending = true;
-		renderer.readRenderTargetPixelsAsync( meterPass.target, 0, 0, 1, 1, ae.buf ).then( () => { ae.pending = false; if ( meterPass.enabled ) from( ae.buf[ 0 ] ); }, () => { ae.pending = false; } );
+		renderer.readRenderTargetPixelsAsync( meterPass.target, 0, 0, 1, 1, m ).then( () => { ae.pending = false; if ( meterPass.enabled ) from( m[ 0 ], m[ 1 ], m[ 2 ] ); }, () => { ae.pending = false; } );
 
 	}
 
@@ -658,18 +673,24 @@ function exposureLagFrom( v, t ) {
 
 }
 
-/** Auto exposure: the frame's metered light `v` (log luminance, before any exposure) at time `t`; the exposure set. */
-function autoExposureFrom( v, t ) {
+/**
+ * Auto exposure: the frame's metered light `v` (the clipped log mean, before any exposure) at time `t`, its
+ * highlights' log cube mean `hi`: the exposure set. The exposure follows the clipped mean (a bright minority of
+ * the frame held back), but no brighter than leaves the highlights `AE.highlights` stops over middle grey (the lit
+ * spots' area; a frame all of bright light would else pull the whole room under).
+ */
+function autoExposureFrom( v, t, hi = - Infinity, plain = v ) {
 
 	if ( ! Number.isFinite( v ) ) return null;
-	const mean = windowMean( ae.hist, v, t, handheld.enabled ? AE.window : 0 );
+	const mean0 = windowMean( ae.hist, v, t, handheld.enabled ? AE.window : 0 );
+	const mean = Number.isFinite( hi ) && hi + Math.log( 1e-12 ) < mean0 ? mean0 : Math.max( mean0, hi - AE.highlights * Math.LN2 );
 	const lim = Math.LN2 * AE.limit, lnRef = Math.log( AE_REF );
 	const lnAuto = THREE.MathUtils.clamp( Math.log( AE_K ) - mean, lnRef - lim, lnRef + lim );
 	const s = AE.strength, lnE = ( 1 - s ) * Math.log( lightExposure() ) + s * lnAuto;
 	ae.v = v;
 	ae.factor = Math.exp( lnE ) / lightExposure();
 	renderer.toneMappingExposure = baseExposure() * ae.factor;
-	return AE.last = { t, L: Math.exp( v ), Lmean: Math.exp( mean ), exposure: Math.exp( lnE ), ev: ( lnE - lnRef ) / Math.LN2 };
+	return AE.last = { t, L: Math.exp( v ), Lmean: Math.exp( mean ), Lplain: Math.exp( plain ), exposure: Math.exp( lnE ), ev: ( lnE - lnRef ) / Math.LN2 };
 
 }
 
