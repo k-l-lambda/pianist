@@ -8,14 +8,14 @@
  * halo under the rim.
  */
 import * as THREE from 'three';
-import { phys } from './common.js';
+import { phys, envBlur } from './common.js';
 
 /** A lathe round y from [ r, y ] points (a smooth surface; `seg` round). */
 const lathe = ( pts, seg = 64 ) => new THREE.LatheGeometry( pts.map( ( [ r, y ] ) => new THREE.Vector2( r, y ) ), seg );
 
 export function build() {
 
-	const gold = phys( { color: '#efd8b4', metalness: 1, roughness: 0.12, name: 'lampGold' } );		// (paler than it reads: the room's light warm)
+	const gold = envBlur( phys( { color: '#efd8b4', metalness: 1, roughness: 0.12, name: 'lampGold' } ), 0.3 );		// (paler than it reads: the room's light warm; the room it mirrors read soft: the ceiling's rings broad arcs, not contour lines, as the close-up's)
 	const rod = phys( { color: '#efd8b4', metalness: 1, roughness: 0.16, anisotropy: 0.8, anisotropyRotation: Math.PI / 2, name: 'lampRod' } );		// (brushed along: its highlights two lines down it)
 	const brushed = phys( { color: '#ecd4ae', metalness: 1, roughness: 0.22, name: 'lampGoldBrushed' } );
 	const inside = phys( { color: '#fbf6ee', roughness: 0.6, emissive: new THREE.Color( '#ffdcb0' ), emissiveIntensity: 1.6, side: THREE.DoubleSide, name: 'lampShadeInside' } );

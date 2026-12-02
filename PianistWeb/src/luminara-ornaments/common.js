@@ -105,3 +105,27 @@ export function ovalLathe( profile, su, sv, seg = 96, bump = null ) {
 	return g;
 
 }
+
+/**
+ * `material`'s environment read as if it were at least `min` rough (its specular lobe from the lights unchanged):
+ * a polished curved object (a gold dome, a crystal ball) mirrors the room's probe, a 256 cube map of a room whose
+ * ceiling is thin rings of light; at roughness 0 those rings came out as sharp concentric lines across it, where a
+ * photo of such an object shows broad soft highlights (its own slight haze, a lens's depth of field, a real room's
+ * rings wider than its probe resolves). Blurring the env read only keeps the lights' crisp glints. The clear coat's
+ * read too (its `coat`, default the same).
+ */
+export function envBlur( material, min = 0.18, coat = min ) {
+
+	chainCompile( material, shader => {
+
+		// (the chunk spelled out first: its text replaced, as the others' are)
+		shader.fragmentShader = shader.fragmentShader.replace( '#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps )
+			.replace( 'vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );',
+				`vec3 iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, max( material.roughness, ${ min.toFixed( 3 ) } ) );` )
+			.replace( 'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );',
+				`clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, max( material.clearcoatRoughness, ${ coat.toFixed( 3 ) } ) );` );
+
+	}, `envBlur${ min }-${ coat }` );
+	return material;
+
+}

@@ -7,7 +7,7 @@
  * on y 0, its front +z; about 0.2 m high.
  */
 import * as THREE from 'three';
-import { phys } from './common.js';
+import { phys, envBlur } from './common.js';
 import { clearMaterial, setClearMode } from '../clearglass.js';
 
 export function build() {
@@ -18,7 +18,8 @@ export function build() {
 	// curved on it: its specular 1.6× (`mirror`: both modes' F0), a clear coat over it (a second reflection),
 	// the environment's reflection 2× this ball's own)
 	const glass = clearMaterial( { ior: 1.52, roughness: 0.0, thickness: 0.16, dispersion: 2, tint: '#fbfcfc', attenuationDistance: 2.5, haze: 0.04, mirror: 1.6,
-		clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.0 } );		// (the coat a touch soft: the ceiling's thin rings of light read as broad arcs, not contour lines)
+		clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.0 } );
+	envBlur( glass, 0.2, 0.22 );		// (the room it mirrors and refracts read soft: the ceiling's rings broad bands, not contour lines; its glints the lights' own, sharp)		// (the coat a touch soft: the ceiling's thin rings of light read as broad arcs, not contour lines)
 	setClearMode( glass, true );		// (the venue switches it with its quality: setClear)
 	// the stand: [ r, y ] from the axis at its foot round to the axis on its collar's top (m): a drum 40 mm high,
 	// 128 mm across, a foot chamfered a little wider; on it a narrow collar (60 mm, 5 mm high) the ball sits in

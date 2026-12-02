@@ -20,6 +20,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLYPHS } from './luminaraglyphs.js';
 import { PlaneMirror, chainCompile } from './mirror.js';
+import { parallaxUniforms, addParallaxAll } from './parallax.js';
 import { clock } from './rendermode.js';
 import { clearMaterial, setClearMode } from './clearglass.js';
 import { leather } from './luminara-ornaments/common.js';
@@ -1226,6 +1227,9 @@ export class Luminara {
 		this._buildLights();
 		this._built = false;		// (the shell: built when Luminara first shows, _buildShell; not at the page's start)
 		this.precompile = null;		// async ( object ): compile its shaders as the frame will draw it (main.js)
+		// the probe's reflections parallax-corrected (src/parallax.js): the room a cylinder (its wall, the floor, the
+		// ceiling's steps taken at 5 m), the probe's centre set by main.js (setProbeCentre)
+		this.parallax = parallaxUniforms( { cylinder: { r: R, y0: 0, y1: 5.0 } } );
 
 	}
 
@@ -1255,6 +1259,7 @@ export class Luminara {
 		S.shell = 'compile';
 		await nextFrame();
 		// (its own shaders, and the scene's again: its lights now in it change every lit material's program)
+		addParallaxAll( this.group, this.parallax );
 		await this.precompile?.( this.group );
 		await this.precompile?.( this.scene );
 		S.shell = 'ready';
@@ -2332,9 +2337,13 @@ export class Luminara {
 	/** Around a capture by a cube camera (the probe, a mirror): the floor's reflection off (it is the main view's). */
 	set capturing( on ) { this.mirror.enabled = ! on; }
 
+	/** The room probe's capture point (main.js, after each capture): its reflections parallax-corrected round it (the path tracer: none). */
+	setProbeCentre( p ) { this.parallax.uPxCentre.value.copy( p ); this.parallax.uPxOn.value = this.mode === 'pathtrace' ? 0 : 1; }
+
 	setMode( mode ) {
 
 		this.mode = mode;
+		if ( this.mode === 'pathtrace' ) this.parallax.uPxOn.value = 0;
 		this.setClear();
 		// path tracing: what only the raster shows as light (MeshBasicMaterial: no emission to the path
 		// tracer, it reads it as a dark surface) as an emitter: the sky (the windows' daylight), the staff
@@ -2374,6 +2383,7 @@ export class Luminara {
 			// its shaders before it shows (a long freeze at its first frame else); its lamp's light in the scene: every lit program again
 			S.pack = 'compile';
 			await nextFrame();
+			addParallaxAll( pack, this.parallax );
 			await this.precompile?.( pack );
 			await this.precompile?.( this.scene );
 			this.group.add( pack );

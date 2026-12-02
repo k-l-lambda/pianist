@@ -963,6 +963,7 @@ function refreshLighting() {
 	venue.capturing = true;		// (Luminara: its floor's reflection is the main view's, not the probe's)
 	const sm = screenMirror.uniforms.uMirrorOn.value; screenMirror.uniforms.uMirrorOn.value = 0;		// (the screen's likewise)
 	probeEnv = probe.update( piano ? [ piano.group ] : [], { lights: venue.specularOff, objects: venue.probeHidden } );
+	venue.setProbeCentre?.( probe.position );		// (src/parallax.js: the venue's reflections round where it was taken)
 	screenMirror.uniforms.uMirrorOn.value = sm;
 	venue.capturing = false;
 	// the venue's ambient level (the hall's Spotlight: the dark round the light stays dark)
