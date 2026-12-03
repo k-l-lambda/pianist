@@ -881,6 +881,7 @@ export class Azurea {
 		this.scene.remove( this.group, this.lights );
 		delete this.scene.userData.ptEnvPower;		// (the path tracer's share: another venue's own)
 		delete this.scene.userData.ptSea; delete this.scene.userData.ptSun;		// (its sea and disc: src/ptpatch.js)
+		delete this.scene.userData.ptCaustics;
 
 	}
 
@@ -892,6 +893,8 @@ export class Azurea {
 
 	/** The piano by the glass, centred in x, turned PIANO_YAW; its nearest point PIANO_GAP from the glass's inner face. */
 	place( piano ) {
+
+		this._piano = piano;		// (its clear parts: the caustics map's target)
 
 		// the piano's screen (its black lacquer panel): no indoor lamp's specular on it either (the chandelier's point
 		// light showed as a warm round spot on it); the key light's (the sky's, the moon's) as any other surface's
@@ -1780,6 +1783,22 @@ export class Azurea {
 			},
 		};
 		this.scene.userData.ptSun = { omc: 0 };
+		// the caustics map (src/ptcaustics.js): the clear parts of the piano (the crystal grand's case, lid, legs; any
+		// grand's glass) focusing the sun onto the floor; their box down to the floor
+		this.scene.userData.ptCaustics = { target: () => {
+
+			const box = new THREE.Box3(), b = new THREE.Box3();
+			this._piano?.group.traverseVisible( o => {
+
+				if ( ! o.isMesh || ! [ o.material ].flat().some( m => ( m?.transmission ?? 0 ) > 0 ) ) return;
+				if ( ! o.geometry.boundingBox ) o.geometry.computeBoundingBox();
+				box.union( b.copy( o.geometry.boundingBox ).applyMatrix4( o.matrixWorld ) );
+
+			} );
+			if ( ! box.isEmpty() ) box.min.y = 0;		// (the floor)
+			return box;
+
+		} };
 
 	}
 

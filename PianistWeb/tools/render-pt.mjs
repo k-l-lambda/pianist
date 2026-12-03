@@ -79,7 +79,7 @@ const browser = await chromium.launch( {
 	executablePath: process.env.CHROME ?? path.join( os.homedir(), '.cache/ms-playwright/chromium-1208/chrome-linux64/chrome' ),
 	headless: true,
 	env: { ...process.env, __EGL_VENDOR_LIBRARY_FILENAMES: process.env.__EGL_VENDOR_LIBRARY_FILENAMES ?? '/tmp/pianist-tools/nvidia_egl.json' },
-	args: [ '--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist' ],
+	args: [ '--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', ...( process.env.CHROME_EXTRA_ARGS?.split( ' ' ).filter( Boolean ) ?? [] ) ],		// (e.g. --disable-gpu-watchdog: a long exclusive render)
 } );
 try {
 
@@ -93,7 +93,7 @@ try {
 
 	} );
 	page.on( 'pageerror', e => console.error( 'page error:', e.message ) );
-	page.on( 'console', m => m.type() === 'error' && console.error( 'page error:', m.text() ) );
+	page.on( 'console', m => m.type() === 'error' ? console.error( 'page error:', m.text() ) : /^ptcaustics:/.test( m.text() ) && console.log( m.text() ) );		// (and the caustics map's trace: src/ptpatch.js)
 	const t0 = Date.now(), secs = () => ( ( Date.now() - t0 ) / 1000 ).toFixed( 0 );
 	await page.goto( new URL( `#${ state.piano?.style ?? '' }${ state.render?.gi ? '&gi' : '' }`, opt.url ).href );
 	await page.waitForFunction( () => window.__pianist?.piano && window.__pianist.applyState, null, { timeout: 180000 } );
