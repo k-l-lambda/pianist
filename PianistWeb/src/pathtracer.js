@@ -3,6 +3,7 @@
 
 import { BufferAttribute, BufferGeometry, Mesh } from 'three';
 import { WebGLPathTracer } from 'three-gpu-pathtracer';
+import { BlueNoiseGenerator } from 'three-gpu-pathtracer/src/textures/blueNoise/BlueNoiseGenerator.js';
 import { patchPathTracer } from './ptpatch.js';
 
 /**
@@ -224,12 +225,38 @@ export function withSingleMaterials( scene, fn ) {
 
 }
 
+/**
+ * The path tracer's per-pixel offset (`stratifiedOffsetTexture`: a 64² blue-noise tile added to every sample's
+ * stratified numbers) made again from a seeded generator, in place: the library makes it once with Math.random,
+ * so on the page it differed every load, and in an offline render it hung on how many draws of the seeded
+ * Math.random came before the path tracer (any other code's). Still blue noise (void and cluster, as the
+ * library's: its errors spread at high frequency, so the same samples look smoother than white noise would).
+ */
+export function seedBlueNoise( texture, seed = 0x5eed ) {
+
+	let a = seed >>> 0;
+	const random = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul( a ^ a >>> 15, 1 | a ); t = t + Math.imul( t ^ t >>> 7, 61 | t ) ^ t; return ( ( t ^ t >>> 14 ) >>> 0 ) / 4294967296; };
+	const { size, channels } = texture, stride = channels >= 3 ? 4 : channels, data = texture.image.data;
+	const g = new BlueNoiseGenerator();
+	g.random = random; g.size = size; g.channels = channels;
+	for ( let i = 0; i < channels; ++ i ) {
+
+		const { data: bin, maxValue } = g.generate();
+		for ( let j = 0; j < bin.length; ++ j ) data[ j * stride + i ] = bin[ j ] / maxValue;
+
+	}
+	texture.needsUpdate = true;
+
+}
+
 export class PathTracer {
 
 	constructor( renderer ) {
 
 		this.renderer = renderer;
 		this.pt = new WebGLPathTracer( renderer );
+		// (the offset tile from a fixed seed: the same noise every load and every render, whatever else drew from Math.random)
+		for ( const r of [ this.pt._pathTracer, this.pt._lowResPathTracer ] ) seedBlueNoise( r.material.stratifiedOffsetTexture );
 		patchPathTracer( this.pt );		// (lights picked by power, the environment its share; camera-only emitters: ptpatch.js)
 		this.pt.tiles.set( 2, 2 );
 		this.pt.bounces = 8;

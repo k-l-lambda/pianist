@@ -2204,7 +2204,7 @@ function startRender() {
 		const size = renderer.getDrawingBufferSize( new THREE.Vector2() );
 		{
 
-			let h = Math.imul( renderSeed ^ 0x9E3779B9, 0x85EBCA6B ) ^ Math.imul( frameNo - 1, 0xC2B2AE35 );
+			let h = Math.imul( renderSeed ^ 0x9E3779B9, 0x85EBCA6B ) ^ Math.imul( o.ptNoise === 'frozen' ? 0 : frameNo - 1, 0xC2B2AE35 );		// (frozen: the same for every frame)
 			ptNoiseSeed = ( h ^ ( h >>> 13 ) ) >>> 0;
 
 		}
