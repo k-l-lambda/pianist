@@ -60,6 +60,7 @@
 # (Mendelssohn and Schumann have no placement); the upper tier at y ~9.2.
 title: Berlin hall — an introduction
 seed: 1
+end: 188.6    # (offline renders stop here, the music still playing: tools/render-video.mjs / render-audio.mjs)
 
 timeline:
   # the entrance: in the corridor behind the stage-right door (+z), close to it (only part of the leaf in view), facing the piano beyond; it swings open
@@ -615,7 +616,6 @@ timeline:
       ease: inOutSine
       path:
         - { position: [ 5.30, 1.20, 3.75 ], target: [ 0.00, 1.10, 0.30 ], fov: 56 }
-  # the end: the music fades out (3 s) a few seconds after the vendor's line
-  - after: 3.5
-    midi: { stop: 3 }
+  # the end: the music is not stopped: Liebestraum plays on to its own end (live), and the offline render ends
+  # 5 s later than it used to (183.6 s, the fade's end: `end:` at the top)
 

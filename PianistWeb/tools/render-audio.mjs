@@ -231,6 +231,7 @@ try {
 	page.on( 'console', m => m.type() === 'error' && ! /^fluidsynth: /.test( m.text() ) ? console.error( 'page error:', m.text() ) : null );
 	// the timeline only: the scene is drawn small (frames are not captured); ss 1
 	const hash = new URLSearchParams( { render: script, fps: opt.fps, from: opt.from, ss: 1 } );
+	if ( opt.aeMaxEv !== undefined ) hash.set( 'aemax', opt.aeMaxEv );
 	if ( opt.to !== null ) hash.set( 'to', opt.to );
 	const baseUrl = new URL( opt.url );
 	if ( opt.query ) baseUrl.search = opt.query;		// (the scene's parameters: style, preset, as the video's)
@@ -248,6 +249,8 @@ try {
 	// step the clock as render-video.mjs does (frame k at k / fps), in batches
 	const t0 = Date.now();
 	const first = Math.round( opt.from * opt.fps );
+	// (no --to: the script's own `end:`, if it gives one: the music may play on past it)
+	if ( opt.to === null ) { const end = await page.evaluate( () => window.__pianist.scriptPlayer?.script?.end ?? null ); if ( end !== null ) { opt.to = end; console.log( `end: ${ end } s (the script's)` ); } }
 	const last = opt.to !== null ? Math.round( opt.to * opt.fps ) - 1 : Infinity;
 	const poses = [];
 	let endAt = null;

@@ -34,6 +34,7 @@ export const RENDER_OPTS = RENDER ? {
 	aeLimit: Number( get( 'aelim' ) ?? 2.5 ),
 	aeWindow: Number( get( 'aew' ) ?? 0.8 ),
 	aeHighlights: Number( get( 'aehigh' ) ?? 3.9 ),		// stops: the highlights' log cube mean at most that far over middle grey
+	aeMaxEv: get( 'aemax' ) !== undefined && get( 'aemax' ) !== '' ? Number( get( 'aemax' ) ) : Infinity,		// EV over the House-lights' metered light: past it, the exposure stops falling (the frame is not darkened further); default: no ceiling
 	aeLog: get( 'aelog' ) === '1',		// each frame's meter and exposure to the console (a warning: the driver prints it)
 	dither: get( 'dither' ) !== '0',
 	filter: Number( get( 'filter' ) ?? 1.25 ),		// the resolve's window radius (output px)

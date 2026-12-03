@@ -615,7 +615,9 @@ function refocusFrom( buf, t ) {
 const AE_REF = 0.56, AE_CAL_L = 0.0491, AE_K = AE_REF * AE_CAL_L;
 settings.autoExposure = RENDER ? RENDER_OPTS.ae : params.get( 'ae' ) === '1';
 const AE = { strength: RENDER ? RENDER_OPTS.aeStrength : 1, limit: RENDER ? RENDER_OPTS.aeLimit : 2.5, window: RENDER ? RENDER_OPTS.aeWindow : 0.8,
-	highlights: RENDER ? ( RENDER_OPTS.aeHighlights ?? 3.9 ) : Number( params.get( 'aehigh' ) ?? 3.9 ), last: null };		// (stops: the highlights over middle grey at most)
+	highlights: RENDER ? ( RENDER_OPTS.aeHighlights ?? 3.9 ) : Number( params.get( 'aehigh' ) ?? 3.9 ),		// (stops: the highlights over middle grey at most)
+	maxEv: RENDER ? ( RENDER_OPTS.aeMaxEv ?? Infinity ) : ( params.has( 'aemax' ) ? Number( params.get( 'aemax' ) ) : Infinity ),		// (EV over the House-lights' metered light: past it, no more darkening)
+	last: null };
 const EXPOSURE_LAG = 0.6, EXPOSURE_LAG_K = 0.75;
 const ae = { factor: 1, hist: [], buf: new Float32Array( 4 ), v: null, pending: false };
 // ?fixexp=<v>: the lights' exposure fixed at v whatever the preset (theirs is an adaptation of its own: Spotlight
@@ -684,8 +686,10 @@ function autoExposureFrom( v, t, hi = - Infinity, plain = v ) {
 	if ( ! Number.isFinite( v ) ) return null;
 	const mean0 = windowMean( ae.hist, v, t, handheld.enabled ? AE.window : 0 );
 	const mean = Number.isFinite( hi ) && hi + Math.log( 1e-12 ) < mean0 ? mean0 : Math.max( mean0, hi - AE.highlights * Math.LN2 );
+	// (the ceiling on the metered light: a bright hall's walls, a window, a sunlit floor do not darken the frame further)
+	const capped = Number.isFinite( AE.maxEv ) ? Math.min( mean, Math.log( AE_CAL_L ) + AE.maxEv * Math.LN2 ) : mean;
 	const lim = Math.LN2 * AE.limit, lnRef = Math.log( AE_REF );
-	const lnAuto = THREE.MathUtils.clamp( Math.log( AE_K ) - mean, lnRef - lim, lnRef + lim );
+	const lnAuto = THREE.MathUtils.clamp( Math.log( AE_K ) - capped, lnRef - lim, lnRef + lim );
 	const s = AE.strength, lnE = ( 1 - s ) * Math.log( lightExposure() ) + s * lnAuto;
 	ae.v = v;
 	ae.factor = Math.exp( lnE ) / lightExposure();

@@ -8,7 +8,7 @@
 //        [--watermark "opacity=0.06,right=60,bottom=60,height=96" | off]
 //        [--subframes 1] [--shutter 0.5] [--bits 8|10] [--no-dither] [--filter 1.25] [--hq] [--legacy]
 //        [--query "style=grand-white&preset=Night"] [--frames dir] [--pt 1024] [--hdr hlg|pq] [--hdr-peak 1000]
-//        [--ae on|off] [--ae-strength 1] [--ae-limit 2.5] [--ae-window 0.8] [--ae-log]
+//        [--ae on|off] [--ae-strength 1] [--ae-limit 2.5] [--ae-window 0.8] [--ae-max-ev EV] [--ae-log]
 //
 // The frame (src/offline.js): drawn at size x ss in linear light, resolved to the size there (a
 // Blackman-Harris window, --filter its radius in output px), tone mapped, then quantised with dither
@@ -45,7 +45,7 @@
 // "opacity=0.12,x=0.75,bottom=64"; `off` for none.
 //
 // <script>: a name in public/scripts/, a path from the site root, or a URL. --to defaults to the
-// end of the script. --ss: render scale (pixel ratio; the frame is drawn at size x ss and the
+// script's `end:` if it has one, else the end of the script (2 s after it finished). --ss: render scale (pixel ratio; the frame is drawn at size x ss and the
 // capture downsamples it). --url: a running dev server (`npx vite --port 5184 --strictPort`);
 // without one the driver starts vite on 5184 itself and stops it at the end.
 //
@@ -108,6 +108,7 @@ for ( let i = 0; i < argv.length; ++ i ) {
 	else if ( a === '--ae-limit' ) opt.aeLimit = Number( val() );
 	else if ( a === '--ae-window' ) opt.aeWindow = Number( val() );
 	else if ( a === '--ae-log' ) opt.aeLog = true;
+	else if ( a === '--ae-max-ev' ) opt.aeMaxEv = Number( val() );
 	else if ( a === '-h' || a === '--help' ) {
 
 		console.log( fs.readFileSync( fileURLToPath( import.meta.url ), 'utf8' ).split( '\n' ).slice( 1, 40 ).join( '\n' ) );
@@ -234,6 +235,7 @@ try {
 	if ( opt.aeLimit !== undefined ) hash.set( 'aelim', opt.aeLimit );
 	if ( opt.aeWindow !== undefined ) hash.set( 'aew', opt.aeWindow );
 	if ( opt.aeLog ) hash.set( 'aelog', 1 );
+	if ( opt.aeMaxEv !== undefined ) hash.set( 'aemax', opt.aeMaxEv );
 	const base = new URL( opt.url );
 	if ( opt.query ) base.search = opt.query;
 	await page.goto( new URL( '#?' + hash, base ).href, { waitUntil: 'commit' } );
@@ -250,6 +252,8 @@ try {
 
 	// end: --to, else when the script has finished (and its sound has rung out a little)
 	const first = Math.round( opt.from * opt.fps );
+	// (no --to: the script's own `end:`, if it gives one: the music may play on past it)
+	if ( opt.to === null ) { const end = await page.evaluate( () => window.__pianist.scriptPlayer?.script?.end ?? null ); if ( end !== null ) { opt.to = end; console.log( `end: ${ end } s (the script's)` ); } }
 	const last = opt.to !== null ? Math.round( opt.to * opt.fps ) - 1 : Infinity;
 
 	// frames: raw pixels piped to ffmpeg (video only; the sound is muxed afterwards): sRGB, full range

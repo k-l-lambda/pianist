@@ -3,6 +3,9 @@
 // (together with the MIDI files it names) or loaded from public/scripts/ (?script=name.yaml).
 //
 //   title: Evening etude
+//   end: 190                       # optional: an offline render (tools/render-video.mjs, render-audio.mjs)
+//                                  # stops here unless --to is given, though music still plays on (live:
+//                                  # nothing changes; without it the render ends 2 s after the script)
 //   midi:                          # aliases -> files: picked alongside, else from the site's midi/
 //                                  # folder (sub-paths too: yin/01.mid); ./ or ../ = from the script
 //     etude: beyer05.mid
@@ -401,7 +404,9 @@ export class ScriptPlayer {
 		}
 
 		this.stop();
-		this.script = { title: doc.title ?? name, loop: !! doc.loop, seed: doc.seed, aliases, audioAliases, events, chained };		// (seed: an offline render's random seed, src/main.js)
+		const end = doc.end !== undefined ? Number( doc.end ) : null;
+		if ( end !== null && ! ( end > 0 ) ) throw new Error( `end: ${ doc.end }: seconds, above 0` );
+		this.script = { title: doc.title ?? name, loop: !! doc.loop, seed: doc.seed, end, aliases, audioAliases, events, chained };		// (seed: an offline render's random seed, src/main.js)
 		this._state( `${ events.length } events` );
 		return this.script;
 
