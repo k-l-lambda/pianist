@@ -1,4 +1,4 @@
-// Two changes to three-gpu-pathtracer's (0.0.27) path-tracing shader, made to its source text at run time
+// Changes to three-gpu-pathtracer's (0.0.27) path-tracing shader, made to its source text at run time
 // (each replacement checked: the patch is left out, with a warning, if the library's text has changed):
 //
 //   light selection by power   next-event estimation picked one light uniformly (or the environment, as one
@@ -16,9 +16,12 @@
 //                              own copy for the path tracer), intersected in traceScene beside the BVH: a
 //                              water surface (ior 1.333, GGX), its body as the raster's; the sun or the moon
 //                              a directional light with a disc (cone sampling, MIS with the BSDF).
+//   dispersion                 (patchDispersion) a material's `dispersion` as the raster's: one colour channel a
+//                              sample, its ior that channel's at a dispersive transmissive surface
 
 import * as THREE from 'three';
 import { getLights } from 'three-gpu-pathtracer/src/core/utils/sceneUpdateUtils.js';
+import { MATERIAL_PIXELS } from 'three-gpu-pathtracer/src/uniforms/MaterialsTexture.js';
 import { OCEAN_PT_GLSL, CASCADES } from './ocean.js';
 
 // one sample's light after the first rough surface, capped (its luminance; 0: off; ?ptclamp= to try others): see patchAOV
@@ -451,6 +454,59 @@ function patchAOV( fs ) {
 
 }
 
+/**
+ * Dispersion (PT_DISPERSION: a material's `dispersion`, three's, as the raster draws it): each sample is one colour
+ * channel's (R, G or B: by the sample's seed and the pixel, so each pixel cycles through the three and its
+ * neighbours differ), weighted 3 in that channel and 0 in the others (the mean the white path's), and at a
+ * transmissive surface with dispersion its ior is that channel's: ior ∓ (ior − 1) × 0.025 × dispersion (red lower,
+ * blue higher; three's own spread, src/clearglass.js's materials). A path that meets no such surface is not
+ * weighted. The strength per material: the materials texture's free float (sample 11 .a: the library skips it),
+ * written by patchPathTracer after each upload. Each edit is checked: on a library whose text has changed, the
+ * path tracer is left without dispersion (a warning), the rest as patched.
+ */
+function patchDispersion( fs ) {
+
+	const edits = [
+		[ 'struct Material {', `bool ptDispersed = false;		// (the path met a dispersive transmissive surface: patchDispersion)
+		int ptChan = 0;
+		struct Material {
+		float ptDispersion;` ],
+		[ 'm.ior = s2.r;', `m.ior = s2.r;
+		m.ptDispersion = s11.a;` ],
+		[ 'surf.eta = material.thinFilm || surf.frontFace ? 1.0 / material.ior : material.ior;',
+			`float ptIor = material.ior;
+		if ( material.ptDispersion > 0.0 && transmission > 0.0 ) {
+
+			float ptHalf = ( material.ior - 1.0 ) * 0.025 * material.ptDispersion;
+			ptIor += ptChan == 0 ? - ptHalf : ptChan == 2 ? ptHalf : 0.0;
+			ptDispersed = true;
+
+		}
+		surf.ior = ptIor;
+		surf.eta = material.thinFilm || surf.frontFace ? 1.0 / ptIor : ptIor;` ],
+		[ 'gl_FragColor = vec4( 0, 0, 0, 1 );', `gl_FragColor = vec4( 0, 0, 0, 1 );
+					ptDispersed = false;
+					ptChan = int( mod( float( seed ) + float( int( gl_FragCoord.x ) + 2 * int( gl_FragCoord.y ) ), 3.0 ) );` ],
+		// the sample's weight, before the firefly cap and the denoiser's buffers (their parts weighted alike)
+		[ '// fireflies: the light found after the first rough surface', `if ( ptDispersed ) {
+
+						vec3 ptW = ptChan == 0 ? vec3( 3.0, 0.0, 0.0 ) : ptChan == 1 ? vec3( 0.0, 3.0, 0.0 ) : vec3( 0.0, 0.0, 3.0 );
+						gl_FragColor.rgb *= ptW; aovPre *= ptW; aovPost *= ptW; aovEmit *= ptW;
+
+					}
+					// fireflies: the light found after the first rough surface` ],
+	];
+	for ( const [ from, to ] of edits ) {
+
+		const n = fs.split( from ).length - 1;
+		if ( n !== 1 ) throw new Error( `ptpatch (dispersion): ${ from.slice( 0, 60 ) }… found ${ n } times` );
+		fs = fs.replace( from, to );
+
+	}
+	return fs;
+
+}
+
 /** A light's power, roughly (its selection weight): an area light's radiance × area × π, a spot's cone, a point's sphere. */
 function power( l ) {
 
@@ -480,6 +536,18 @@ export function patchPathTracer( pt, { share = 0.5 } = {} ) {
 
 		console.warn( `${ e.message }: the path tracer left as it is (uniform light selection)` );
 		return false;
+
+	}
+	// dispersion: on its own (a failed edit leaves the path tracer without it, as patched otherwise)
+	try {
+
+		patched = patchDispersion( patched );
+		pt.dispersion = true;
+
+	} catch ( e ) {
+
+		console.warn( `${ e.message }: the path tracer without dispersion` );
+		pt.dispersion = false;
 
 	}
 	for ( const m of mats ) {
@@ -565,6 +633,23 @@ export function patchPathTracer( pt, { share = 0.5 } = {} ) {
 		for ( const m of mats ) { m.uniforms.ptCdfCount.value = n; m.uniforms.ptCdfOffset.value = 6 * n; }
 
 	};
+	// each material's dispersion into the materials texture's free float (sample 11 .a), after the library writes it
+	if ( pt.dispersion ) for ( const m of mats ) {
+
+		const tex = m.materials;
+		if ( tex._ptDispersion ) continue;
+		tex._ptDispersion = true;
+		const updateFrom = tex.updateFrom.bind( tex );
+		tex.updateFrom = ( materials, textures ) => {
+
+			updateFrom( materials, textures );
+			const d = tex.image.data, stride = MATERIAL_PIXELS * 4;
+			for ( let i = 0; i < materials.length; ++ i ) d[ i * stride + 11 * 4 + 3 ] = materials[ i ].isFogVolumeMaterial ? 0 : Math.max( 0, materials[ i ].dispersion ?? 0 );
+			tex.needsUpdate = true;
+
+		};
+
+	}
 	pt.lightsShare = v => { for ( const m of mats ) m.uniforms.ptLightsShareSet.value = v; pt.reset(); };
 	pt.directMax = v => { for ( const m of mats ) m.uniforms.ptDirectMax.value = v; pt.reset(); };		// (the cap above; 0: off)
 	// the denoiser's buffers (patchAOV): the main path tracer's target with 5 attachments and PT_AOV 1 (a
