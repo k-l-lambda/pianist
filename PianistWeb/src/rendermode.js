@@ -45,6 +45,10 @@ export const RENDER_OPTS = RENDER ? {
 	// path traced: the open sea's samples across a shutter open this part of the frame (0: its time held at the
 	// frame's; src/azurea.js _ptSeaAttach): the glints' motion blur
 	ptShutter: Math.min( 1, Math.max( 0, Number( get( 'pts' ) ?? 0 ) ) ),
+	// path traced: `frozen` (ptnoise=frozen): every frame the same sample noise (the render's seed alone): a still
+	// shot's noise holds still instead of crawling (no flicker), at the cost of a fixed grain the moving image slides
+	// under; default `frame`: each frame its own (seed and frame number)
+	ptNoise: get( 'ptnoise' ) === 'frozen' ? 'frozen' : 'frame',
 	// path traced: also the frame's image at these sample counts on the way (e.g. 256,512,768): __render.ptSteps()
 	ptSteps: ( get( 'ptsteps' ) ?? '' ).split( ',' ).map( Number ).filter( n => n > 0 ).sort( ( a, b ) => a - b ),
 } : null;

@@ -159,9 +159,14 @@ export class PTSnapshot {
 
 		}
 		const was = this.renderer.getRenderTarget();
-		// (exclusive: a whole sample a frame, its tiles one after another; else one tile, the page's frame drawn too)
+		// one renderSample() a tile (three-gpu-pathtracer's generator). Exclusive: a whole sample a frame, its tiles
+		// one after another; else one tile, the page's frame drawn too. But exclusive no more than a couple of tiles
+		// a frame: what the driver could not switch away from in time it kills (NVRM Xid 109 CTX SWITCH TIMEOUT), and
+		// at 1280x720 a whole sample (64 tiles, ~3.5 s of GPU work queued in one frame) lost the context every run
+		// within 32-512 spp, the samples after it black; six tiles (~0.35 s) hold
 		const n = this.exclusive ? pt.tiles.x * pt.tiles.y : 1;
-		for ( let i = 0; i < n && pt.samples < this.goal; ++ i ) pt.renderSample();
+		const budget = this.exclusive ? Math.min( n, 16 ) : 1;
+		for ( let i = 0; i < budget && pt.samples < this.goal; ++ i ) pt.renderSample();
 		this.renderer.setRenderTarget( was );
 		if ( pt.samples < this.goal ) { this._fence = gl.fenceSync( gl.SYNC_GPU_COMMANDS_COMPLETE, 0 ); gl.flush(); return this._refreshIfDue( now ); }
 		const done = pt.samples >= this.goal;

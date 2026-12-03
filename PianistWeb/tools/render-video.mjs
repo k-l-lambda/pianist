@@ -24,6 +24,8 @@
 // its image denoised (src/ptdenoise.js). --pt-steps "256,512": also the frame as it stands at those sample counts
 // (raw and denoised) as <frame>-<spp>spp[-denoised].png in --frames. --pt-shutter s: the open sea's samples spread over a shutter open
 // s of the frame (0..1; default 0: the sea at the frame's time), its glints' motion blur (src/azurea.js).
+// --pt-noise frame|frozen: each frame its own sample noise (default), or the same for every frame (frozen: a still
+// shot's noise does not crawl from frame to frame; a moving shot slides under a fixed grain).
 //
 // --hdr hlg|pq: a real HDR video (implies --bits 10): HEVC Main10, BT.2020, HLG (ARIB STD-B67, for a 1000 nit
 // display: what phones record and play; on an SDR screen it still shows sensibly) or PQ (SMPTE 2084, HDR10:
@@ -98,6 +100,7 @@ for ( let i = 0; i < argv.length; ++ i ) {
 	else if ( a === '--pt' ) opt.pt = Number( val() );
 	else if ( a === '--denoise' ) opt.denoise = true;
 	else if ( a === '--pt-shutter' ) opt.ptShutter = Number( val() );
+	else if ( a === '--pt-noise' ) opt.ptNoise = val();
 	else if ( a === '--pt-steps' ) opt.ptSteps = val();
 	else if ( a === '--no-audio' ) opt.audio = false;
 	else if ( a === '--watermark' ) opt.watermark = val();
@@ -228,6 +231,7 @@ try {
 	if ( opt.pt ) hash.set( 'pt', opt.pt );
 	if ( opt.denoise ) hash.set( 'dn', 1 );
 	if ( opt.ptShutter ) hash.set( 'pts', opt.ptShutter );
+	if ( opt.ptNoise ) { if ( ! [ 'frame', 'frozen' ].includes( opt.ptNoise ) ) throw new Error( `--pt-noise ${ opt.ptNoise }: frame or frozen` ); hash.set( 'ptnoise', opt.ptNoise ); }
 	if ( opt.ptSteps ) hash.set( 'ptsteps', opt.ptSteps );
 	if ( opt.hdr ) { hash.set( 'hdr', opt.hdr ); hash.set( 'hdrpeak', opt.hdrPeak ); }
 	if ( opt.ae !== undefined ) { if ( ! [ 'on', 'off' ].includes( opt.ae ) ) throw new Error( `--ae ${ opt.ae }: on or off` ); hash.set( 'ae', opt.ae === 'on' ? 1 : 0 ); }

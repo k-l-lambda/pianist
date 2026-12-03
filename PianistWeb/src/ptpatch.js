@@ -1,4 +1,4 @@
-// Two changes to three-gpu-pathtracer's (0.0.27) path-tracing shader, made to its source text at run time
+// Changes to three-gpu-pathtracer's (0.0.27) path-tracing shader, made to its source text at run time
 // (each replacement checked: the patch is left out, with a warning, if the library's text has changed):
 //
 //   light selection by power   next-event estimation picked one light uniformly (or the environment, as one
@@ -16,10 +16,14 @@
 //                              own copy for the path tracer), intersected in traceScene beside the BVH: a
 //                              water surface (ior 1.333, GGX), its body as the raster's; the sun or the moon
 //                              a directional light with a disc (cone sampling, MIS with the BSDF).
+//   dispersion                 (patchDispersion) a material's `dispersion` as the raster's: one colour channel a
+//                              sample, its ior that channel's at a dispersive transmissive surface
 
 import * as THREE from 'three';
 import { getLights } from 'three-gpu-pathtracer/src/core/utils/sceneUpdateUtils.js';
+import { MATERIAL_PIXELS } from 'three-gpu-pathtracer/src/uniforms/MaterialsTexture.js';
 import { OCEAN_PT_GLSL, CASCADES } from './ocean.js';
+import { traceCaustics, causticKey, MIN_DEFLECT } from './ptcaustics.js';
 
 // one sample's light after the first rough surface, capped (its luminance; 0: off; ?ptclamp= to try others): see patchAOV
 // ?ptsea=0: the path tracer's shader without the sea (patchSea): to tell a GPU / driver that cannot compile it
@@ -451,6 +455,123 @@ function patchAOV( fs ) {
 
 }
 
+/**
+ * Dispersion (PT_DISPERSION: a material's `dispersion`, three's, as the raster draws it): each sample is one colour
+ * channel's (R, G or B: by the sample's seed and the pixel, so each pixel cycles through the three and its
+ * neighbours differ), weighted 3 in that channel and 0 in the others (the mean the white path's), and at a
+ * transmissive surface with dispersion its ior is that channel's: ior ∓ (ior − 1) × 0.025 × dispersion (red lower,
+ * blue higher; three's own spread, src/clearglass.js's materials). A path that meets no such surface is not
+ * weighted. The strength per material: the materials texture's free float (sample 11 .a: the library skips it),
+ * written by patchPathTracer after each upload. Each edit is checked: on a library whose text has changed, the
+ * path tracer is left without dispersion (a warning), the rest as patched.
+ */
+function patchDispersion( fs ) {
+
+	const edits = [
+		[ 'struct Material {', `bool ptDispersed = false;		// (the path met a dispersive transmissive surface: patchDispersion)
+		int ptChan = 0;
+		struct Material {
+		float ptDispersion;` ],
+		[ 'm.ior = s2.r;', `m.ior = s2.r;
+		m.ptDispersion = s11.a;` ],
+		[ 'surf.eta = material.thinFilm || surf.frontFace ? 1.0 / material.ior : material.ior;',
+			`float ptIor = material.ior;
+		if ( material.ptDispersion > 0.0 && transmission > 0.0 ) {
+
+			float ptHalf = ( material.ior - 1.0 ) * 0.025 * material.ptDispersion;
+			ptIor += ptChan == 0 ? - ptHalf : ptChan == 2 ? ptHalf : 0.0;
+			ptDispersed = true;
+
+		}
+		surf.ior = ptIor;
+		surf.eta = material.thinFilm || surf.frontFace ? 1.0 / ptIor : ptIor;` ],
+		[ 'gl_FragColor = vec4( 0, 0, 0, 1 );', `gl_FragColor = vec4( 0, 0, 0, 1 );
+					ptDispersed = false;
+					ptChan = int( mod( float( seed ) + float( int( gl_FragCoord.x ) + 2 * int( gl_FragCoord.y ) ), 3.0 ) );` ],
+		// the sample's weight, before the firefly cap and the denoiser's buffers (their parts weighted alike)
+		[ '// fireflies: the light found after the first rough surface', `if ( ptDispersed ) {
+
+						vec3 ptW = ptChan == 0 ? vec3( 3.0, 0.0, 0.0 ) : ptChan == 1 ? vec3( 0.0, 3.0, 0.0 ) : vec3( 0.0, 0.0, 3.0 );
+						gl_FragColor.rgb *= ptW; aovPre *= ptW; aovPost *= ptW; aovEmit *= ptW;
+
+					}
+					// fireflies: the light found after the first rough surface` ],
+	];
+	for ( const [ from, to ] of edits ) {
+
+		const n = fs.split( from ).length - 1;
+		if ( n !== 1 ) throw new Error( `ptpatch (dispersion): ${ from.slice( 0, 60 ) }… found ${ n } times` );
+		fs = fs.replace( from, to );
+
+	}
+	return fs;
+
+}
+
+/**
+ * Caustics (src/ptcaustics.js: the floor's photon map). The map, irradiance on the floor plane, is read where a path
+ * meets the floor (facing up, within 3 cm of its height, inside the map's square) and adds the floor's diffuse
+ * albedo × E / π there, as light found at that surface (in the denoiser's direct buffer, past the firefly cap). Its
+ * texels: in the lights' own texture after the CDF (no sampler of its own: the shader is at the 16 a fragment shader
+ * may have), bilinear by hand. The path tracer's own share of that light dropped: a path whose last rough vertex is
+ * on the floor, transmitted since, that finds the sun (a directional light) in a direction turned more than the
+ * map's MIN_DEFLECT from the one it left the floor in (a diffuse one: not within ~11° of the floor's mirror direction). The light bent less (a flat sheet's) stays the path tracer's,
+ * as the map leaves it.
+ */
+function patchCaustics( fs ) {
+
+	const edits = [
+		[ 'gl_FragColor = vec4( 0, 0, 0, 1 );', `gl_FragColor = vec4( 0, 0, 0, 1 );
+					ptRoughRecv = false; ptPassed = false; ptRecv = false;` ],
+		[ 'float lightsDenom;', `float lightsDenom;
+			uniform float ptCausticOn, ptCausticCos;
+			uniform uint ptCausticOffset;
+			uniform int ptCausticRes;
+			uniform vec4 ptCausticRect;		// ( x0, z0, extent, floorY )
+			bool ptRoughRecv = false, ptPassed = false, ptRecv = false;
+			vec3 ptRoughDir = vec3( 0.0, 1.0, 0.0 );` ],
+		// (the sun's light down a bent way from the floor: the map's)
+		[ 'lightRec.dist < lightDist', 'lightRec.dist < lightDist && ! ( ptCausticOn > 0.0 && lightRec.type == DIR_LIGHT_TYPE && ptRoughRecv && ptPassed && dot( ptRoughDir, ray.direction ) < ptCausticCos )' ],
+		[ 'gl_FragColor.rgb += directLightContribution( - ray.direction, surf, state, hitPoint );', `gl_FragColor.rgb += directLightContribution( - ray.direction, surf, state, hitPoint );
+						ptRecv = false;
+						if ( ptCausticOn > 0.0 && ! surf.volumeParticle && abs( hitPoint.y - ptCausticRect.w ) < 0.03 && abs( surf.faceNormal.y ) > 0.9 && ray.direction.y < 0.0 ) {
+
+							vec2 ptUV = ( hitPoint.xz - ptCausticRect.xy ) / ptCausticRect.z;
+							if ( all( greaterThanEqual( ptUV, vec2( 0.0 ) ) ) && all( lessThan( ptUV, vec2( 1.0 ) ) ) ) {
+
+								ptRecv = true;
+								vec2 ptF = ptUV * float( ptCausticRes ) - 0.5;
+								ivec2 ptI = ivec2( floor( ptF ) );
+								vec2 ptT = ptF - vec2( ptI );
+								vec3 ptE = vec3( 0.0 );
+								for ( int k = 0; k < 4; k ++ ) {
+
+									ivec2 q = clamp( ptI + ivec2( k & 1, k >> 1 ), ivec2( 0 ), ivec2( ptCausticRes - 1 ) );
+									float w = ( ( k & 1 ) == 1 ? ptT.x : 1.0 - ptT.x ) * ( ( k >> 1 ) == 1 ? ptT.y : 1.0 - ptT.y );
+									ptE += w * texelFetch1D( lights.tex, ptCausticOffset + uint( q.y * ptCausticRes + q.x ) ).rgb;
+
+								}
+								gl_FragColor.rgb += surf.color * ( 1.0 - surf.metalness ) * ( 1.0 - surf.transmission ) * ptE * ( 1.0 / 3.14159265 ) * state.throughputColor;
+
+							}
+
+						}` ],
+		// the way from the last rough vertex: a transmission keeps it, any other bounce starts a new one
+		[ 'bool isTransmissiveRay = ! surf.volumeParticle && dot( scatterRec.direction, surf.faceNormal * surfaceHit.side ) < 0.0;', `bool isTransmissiveRay = ! surf.volumeParticle && dot( scatterRec.direction, surf.faceNormal * surfaceHit.side ) < 0.0;
+						if ( isTransmissiveRay || isBelowSurface ) ptPassed = true;
+						else { ptRoughRecv = ptRecv && dot( reflect( ray.direction, surf.normal ), scatterRec.direction ) < 0.98; ptRoughDir = scatterRec.direction; ptPassed = false; }		// (not the polished floor's mirror: the sun seen in it through glass is no caustic)` ],
+	];
+	for ( const [ from, to ] of edits ) {
+
+		const n = fs.split( from ).length - 1;
+		if ( n !== 1 ) throw new Error( `ptpatch (caustics): ${ from.slice( 0, 60 ) }… found ${ n } times` );
+		fs = fs.replace( from, to );
+
+	}
+	return fs;
+
+}
+
 /** A light's power, roughly (its selection weight): an area light's radiance × area × π, a spot's cone, a point's sphere. */
 function power( l ) {
 
@@ -482,10 +603,35 @@ export function patchPathTracer( pt, { share = 0.5 } = {} ) {
 		return false;
 
 	}
+	// dispersion: on its own (a failed edit leaves the path tracer without it, as patched otherwise)
+	try {
+
+		patched = patchDispersion( patched );
+		pt.dispersion = true;
+
+	} catch ( e ) {
+
+		console.warn( `${ e.message }: the path tracer without dispersion` );
+		pt.dispersion = false;
+
+	}
+	// caustics: likewise on their own
+	try {
+
+		patched = patchCaustics( patched );
+		pt.caustics = true;
+
+	} catch ( e ) {
+
+		console.warn( `${ e.message }: the path tracer without the caustics map` );
+		pt.caustics = false;
+
+	}
 	for ( const m of mats ) {
 
 		m.fragmentShader = patched;
-		Object.assign( m.uniforms, { ptLightsShareSet: { value: share }, ptCdfCount: { value: 0 }, ptCdfOffset: { value: 0 }, ptIndirectMax: { value: INDIRECT_MAX }, ptDirectMax: { value: DIRECT_MAX } }, seaUniforms() );
+		Object.assign( m.uniforms, { ptLightsShareSet: { value: share }, ptCdfCount: { value: 0 }, ptCdfOffset: { value: 0 }, ptIndirectMax: { value: INDIRECT_MAX }, ptDirectMax: { value: DIRECT_MAX },
+			ptCausticOn: { value: 0 }, ptCausticCos: { value: Math.cos( MIN_DEFLECT ) }, ptCausticOffset: { value: 0 }, ptCausticRes: { value: 1 }, ptCausticRect: { value: new THREE.Vector4() } }, seaUniforms() );
 		m.defines.PT_AOV = 0;
 		m.needsUpdate = true;
 
@@ -515,6 +661,31 @@ export function patchPathTracer( pt, { share = 0.5 } = {} ) {
 		return renderSample( ...a );
 
 	};
+	// the caustics map: traced when the scene's state changes (causticKey), else the last one. The venue says where:
+	// scene.userData.ptCaustics = { target(): a Box3 (the transmissive bodies; the floor at its min.y) or null,
+	// options }; the sun: the brightest directional light the path tracer has, with the disc's size (ptSun.omc)
+	let causticCache = null;
+	const causticMap = lights => {
+
+		const C = pt.scene?.userData?.ptCaustics, target = C?.target?.();
+		const dirs = lights.filter( l => l.isDirectionalLight && l.intensity > 0 );
+		if ( ! target || target.isEmpty() || ! dirs.length ) return null;
+		const l = dirs.reduce( ( a, b ) => power( b ) > power( a ) ? b : a );
+		l.updateMatrixWorld(); l.target.updateMatrixWorld();
+		const direction = new THREE.Vector3().setFromMatrixPosition( l.matrixWorld ).sub( new THREE.Vector3().setFromMatrixPosition( l.target.matrixWorld ) ).normalize();
+		const sun = { direction, color: l.color.clone().multiplyScalar( l.intensity ), omc: pt.scene.userData.ptSun?.omc ?? 0 };
+		const key = causticKey( pt.scene, sun, target ) + JSON.stringify( C.options ?? {} );
+		if ( causticCache?.key !== key ) {
+
+			const map = traceCaustics( pt.scene, sun, target, { res: 512, ...C.options } );
+			console.log( 'ptcaustics:', JSON.stringify( map.stats ) );
+			causticCache = { key, map };
+
+		}
+		return causticCache.map;
+
+	};
+	pt.causticStats = () => causticCache?.map.stats ?? null;
 	const update = pt.updateLights.bind( pt );
 	pt.updateLights = () => {
 
@@ -544,9 +715,11 @@ export function patchPathTracer( pt, { share = 0.5 } = {} ) {
 		// light), the square grown if it must be (three allocates a texture's storage at its first upload: a
 		// larger image is a new one, the old disposed, as the library does; the next updateFrom shrinks it back
 		// and this grows it again)
+		// the caustics map (the venue's: scene.userData.ptCaustics), after the CDF
+		const caustic = pt.caustics ? causticMap( lights ) : null, cOff = 6 * n + Math.max( n, 1 );
 		for ( const S of new Set( mats.map( m => m.uniforms.lights.value ) ) ) {
 
-			const tex = S.tex, off = 6 * n, need = off + Math.max( n, 1 ), dim = Math.ceil( Math.sqrt( need ) );
+			const tex = S.tex, off = 6 * n, need = cOff + ( caustic ? caustic.res * caustic.res : 0 ), dim = Math.ceil( Math.sqrt( need ) );
 			if ( tex.image.width < dim ) {
 
 				const old = tex.image.data, w0 = tex.image.width;
@@ -559,12 +732,37 @@ export function patchPathTracer( pt, { share = 0.5 } = {} ) {
 			}
 			const d = tex.image.data;
 			for ( let i = 0; i < Math.max( n, 1 ); ++ i ) { d[ 4 * ( off + i ) ] = n ? data[ 2 * i ] : 1; d[ 4 * ( off + i ) + 1 ] = n ? data[ 2 * i + 1 ] : 1; d[ 4 * ( off + i ) + 2 ] = 0; d[ 4 * ( off + i ) + 3 ] = 0; }
+			if ( caustic ) d.set( caustic.data, 4 * cOff );
 			tex.needsUpdate = true;
 
 		}
-		for ( const m of mats ) { m.uniforms.ptCdfCount.value = n; m.uniforms.ptCdfOffset.value = 6 * n; }
+		for ( const m of mats ) {
+
+			const u = m.uniforms;
+			u.ptCdfCount.value = n; u.ptCdfOffset.value = 6 * n;
+			u.ptCausticOn.value = caustic ? 1 : 0;
+			if ( caustic ) { u.ptCausticOffset.value = cOff; u.ptCausticRes.value = caustic.res; u.ptCausticRect.value.set( caustic.center.x - caustic.extent / 2, caustic.center.y - caustic.extent / 2, caustic.extent, caustic.floorY ); }
+
+		}
 
 	};
+	// each material's dispersion into the materials texture's free float (sample 11 .a), after the library writes it
+	if ( pt.dispersion ) for ( const m of mats ) {
+
+		const tex = m.materials;
+		if ( tex._ptDispersion ) continue;
+		tex._ptDispersion = true;
+		const updateFrom = tex.updateFrom.bind( tex );
+		tex.updateFrom = ( materials, textures ) => {
+
+			updateFrom( materials, textures );
+			const d = tex.image.data, stride = MATERIAL_PIXELS * 4;
+			for ( let i = 0; i < materials.length; ++ i ) d[ i * stride + 11 * 4 + 3 ] = materials[ i ].isFogVolumeMaterial ? 0 : Math.max( 0, materials[ i ].dispersion ?? 0 );
+			tex.needsUpdate = true;
+
+		};
+
+	}
 	pt.lightsShare = v => { for ( const m of mats ) m.uniforms.ptLightsShareSet.value = v; pt.reset(); };
 	pt.directMax = v => { for ( const m of mats ) m.uniforms.ptDirectMax.value = v; pt.reset(); };		// (the cap above; 0: off)
 	// the denoiser's buffers (patchAOV): the main path tracer's target with 5 attachments and PT_AOV 1 (a
