@@ -1414,6 +1414,25 @@ export class Luminara {
 	/** The open floor (world), inside the furniture. */
 	bounds() { return { minX: - 4.2, maxX: 4.2, minZ: - 4.2, maxZ: 4.2 }; }
 
+	/**
+	 * The round room the camera may move in (src/camclamp.js): the wall's inner face (clear of its cornice),
+	 * the floor, and the ceiling's soffits (STEPS: a lip's radius, the soffit's height) up to the dome's.
+	 */
+	cameraVolume() {
+
+		return {
+			kind: 'circle', cx: 0, cz: 0, r: R - 0.3, floor: 0,
+			ceiling: ( x, z ) => {
+
+				const r = Math.hypot( x, z );
+				for ( const [ lip, y ] of STEPS ) if ( r > lip ) return y;
+				return DOME.y;
+
+			},
+		};
+
+	}
+
 	/** The offline sound's shoebox (tools/spatialise.py): a square of the room's floor area, its
 	 * mean height; hard walls and floor (`living`'s surfaces). */
 	acousticBox() {
