@@ -18,6 +18,7 @@ import { Room } from './room.js';
 import { ConcertHall } from './hall.js';
 import { Luminara, prefetchLuminara, luminaraStatus, luminaraPhase, luminaraProgress, luminaraStatusText } from './luminara.js';
 import { Azurea, prefetchAzurea, azureaStatus, azureaPhase, azureaProgress, azureaStatusText } from './azurea.js';
+import { confineOrbitCamera, insideVolume } from './camclamp.js';
 import { berlinProgress, berlinStatus, berlinStatusText, prefetchBerlinHall } from './berlinhall.js';
 import { GIProbe } from './gi.js';
 import { PlaneMirror, chainCompile } from './mirror.js';
@@ -1959,6 +1960,10 @@ function frameBody( dt, scripted = false, jitter = null ) {
 
 	}
 	controls.update();
+	// the camera kept in its room (src/camclamp.js): a dolly or an orbit stops at the walls, the floor and
+	// the ceiling instead of going through them. A script's own camera moves are left alone (they may go
+	// outside for a shot), and so are the handheld's (it keeps to its own bounds and a person's height)
+	if ( ! scripted && ! handheld.enabled && ! scriptPlayer.playing ) confineOrbitCamera( camera, controls.target, venue.cameraVolume?.(), { minDistance: controls.minDistance } );
 	handheld.apply( dt );
 	updateDefocus();
 	if ( handheld.consumeRebuild() ) ptDirty = true;
@@ -2066,7 +2071,7 @@ function downloadState() {
 	setTimeout( () => URL.revokeObjectURL( url ), 10000 );
 
 }
-window.__pianist = { captureState: () => captureState( stateContext ), applyState: st => applyState( stateContext, st ), ptSnapshot, scene, camera, renderer, room, hall, luminara, azurea, get venue() { return venue; }, settings, setStyle, setMode, pathTracer, controls, noteOn, noteOff, pedal, roll, composer, handheld, probe, setScreenPower, scriptPlayer, synth, midiPlayer, bokehPass, lens: { get held() { return lensLock.mode ? { mode: lensLock.mode, d: lensNow.d, blur: lensNow.blur } : null; }, get depth() { return depthProbe.d; }, get refocusLog() { return depthProbe.log; }, get exposureLag() { return ae.factor; }, get meter() { return ae.v; }, get autoExposure() { return AE.last; } }, get piano() { return piano; } };
+window.__pianist = { captureState: () => captureState( stateContext ), applyState: st => applyState( stateContext, st ), ptSnapshot, scene, camera, renderer, room, hall, luminara, azurea, get venue() { return venue; }, settings, setStyle, setMode, pathTracer, controls, noteOn, noteOff, pedal, roll, composer, handheld, probe, setScreenPower, scriptPlayer, synth, midiPlayer, bokehPass, lens: { get held() { return lensLock.mode ? { mode: lensLock.mode, d: lensNow.d, blur: lensNow.blur } : null; }, get depth() { return depthProbe.d; }, get refocusLog() { return depthProbe.log; }, get exposureLag() { return ae.factor; }, get meter() { return ae.v; }, get autoExposure() { return AE.last; } }, get piano() { return piano; }, confine: { volume: () => venue.cameraVolume?.(), inside: ( p, m ) => insideVolume( venue.cameraVolume?.(), p, m ) } };
 if ( RENDER ) startRender(); else requestAnimationFrame( frame );
 
 // ---------------------------------------------------------------------------

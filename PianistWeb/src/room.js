@@ -7,7 +7,8 @@
 // (GUI rows for them), keyLight (the shadow-casting light: the GIProbe specular capture leaves it
 // out, keyshadow.js follows it) and keyLightRadius() (its angular radius), probeHidden (objects
 // left out of the probe's specular capture), environment (the path tracer's), place( piano ),
-// probePoint( piano ), bounds() (walkable floor), view (orbit limits), rebuild(), updateLights(),
+// probePoint( piano ), bounds() (walkable floor), cameraVolume() (the room the camera is kept in,
+// src/camclamp.js), view (orbit limits), rebuild(), updateLights(),
 // setQuality( hq ), setMode( mode ), mode.
 
 import * as THREE from 'three';
@@ -127,6 +128,14 @@ export class Room {
 
 		const p = this.params;
 		return { minX: - p.width / 2, maxX: p.width / 2, minZ: this.backWallZ, maxZ: this.backWallZ + p.depth };
+
+	}
+
+	/** The room the camera may move in (src/camclamp.js): the walls' inner faces, the floor, the ceiling. */
+	cameraVolume() {
+
+		const p = this.params;
+		return { minX: - p.width / 2, maxX: p.width / 2, minZ: this.backWallZ, maxZ: this.backWallZ + p.depth, floor: 0, ceiling: p.height };
 
 	}
 

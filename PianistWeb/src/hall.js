@@ -359,6 +359,17 @@ export class ConcertHall {
 
 	}
 
+	/**
+	 * The hall the camera may move in (src/camclamp.js): its walls and its ceiling (the acoustic box's),
+	 * its floor the walkable one's where there is a map (the Berlin hall's stage, risers, terraces, stalls).
+	 */
+	cameraVolume() {
+
+		const b = this.acousticBox(), y0 = b.minY ?? 0;
+		return { minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ, floor: ( x, z ) => this.floorHeight( x, z ) ?? y0, ceiling: y0 + b.height };
+
+	}
+
 	/** The offline sound's shoebox (tools/spatialise.py): the Berlin hall's (room `berlin`) when it is the
 	 * model, else the procedural hall's (room `hall`: the stage's back wall to the hall's, wall to wall, the
 	 * stage floor to the ceiling; world; the parquet below the stage's floor, the shell's lower ceiling and
