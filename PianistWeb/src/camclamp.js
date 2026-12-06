@@ -101,3 +101,48 @@ export function confineOrbitCamera( camera, target, v, { margin = CAMERA_MARGIN,
 	return true;
 
 }
+
+/**
+ * The clamp's push-in kept to the frame it is for. The controls read the camera's distance off its own
+ * position, every update of their own and their pointer handlers' too: left at the clamped distance, a
+ * wall the camera brushed against would become the orbit's new distance for good, and the view would
+ * never come back out. So the wall only pulls the camera in for the frame drawn, and the position they
+ * asked for is put back as soon as it is drawn. Should something else move the camera meanwhile — a
+ * viewpoint chosen, a script's pose, the handheld's — that is taken as the new wish.
+ */
+export class CameraConfine {
+
+	constructor() {
+
+		this.want = new THREE.Vector3();		// where the controls put the camera
+		this.applied = new THREE.Vector3();		// where the clamp put it for the frame
+		this.drawn = new THREE.Vector3();		// where the last frame was drawn from
+		this.pushed = false;
+
+	}
+
+	/**
+	 * After the draw: the position the controls asked for back (their update reads the distance off the
+	 * camera's own position — theirs, and their pointer handlers' too). Unless something else has moved the
+	 * camera since — a viewpoint chosen, a script's pose — which is then the new wish.
+	 */
+	restore( camera ) {
+
+		this.drawn.copy( camera.position );
+		if ( this.pushed && camera.position.distanceToSquared( this.applied ) < 1e-8 ) camera.position.copy( this.want );
+		this.pushed = false;
+
+	}
+
+	/** After the controls' update: the camera inside the volume, a margin off the surfaces; the wish kept. */
+	apply( camera, target, v, opts ) {
+
+		this.want.copy( camera.position );
+		if ( ! confineOrbitCamera( camera, target, v, opts ) ) { this.drawn.copy( camera.position ); return false; }
+		this.applied.copy( camera.position );
+		this.pushed = true;
+		return true;
+
+	}
+
+}
