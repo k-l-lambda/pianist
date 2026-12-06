@@ -928,6 +928,17 @@ export class Azurea {
 
 	probePoint() { return V( - 0.5, 1.6, 4.0 ); }
 	bounds() { return { minX: WALL.x0 + 0.5, maxX: WALL.x1 - 0.5, minZ: - 3.0, maxZ: WALL.z1 - 0.5 }; }
+
+	/**
+	 * The lobby the camera may move in (src/camclamp.js): the side walls, the entry wall, the glass arc for
+	 * its front (nearer than any fixed z at the sides), the floor and the lowered ceiling.
+	 */
+	cameraVolume() {
+
+		return { minX: WALL.x0, maxX: WALL.x1, minZ: x => glassZ( x ), maxZ: WALL.z1, floor: 0, ceiling: H };
+
+	}
+
 	acousticBox() { return { minX: WALL.x0, maxX: WALL.x1, minZ: glassZ( GLASS.cx ), maxZ: WALL.z1, height: H, acoustics: 'living' }; }
 
 	views() {
