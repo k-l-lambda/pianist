@@ -233,7 +233,7 @@ export class ConcertHall {
 				setBerlinChandelierMode( g, this.mode );
 				if ( ! g ) { this.berlinLoading = false; this._shellChanged( false ); return; }
 				this.floor = await loadFloor( 'berlinhall/floor' );		// (before it shows: a script's first frame may walk on it)
-				this.stageDoors = addStageDoors( g );		// (its stage doors real: before its shaders are compiled)
+				this.stageDoors = addStageDoors( g, this.baker );		// (its stage doors real: before its shaders are compiled)
 				await this.stageDoors?.ready;		// (their corridor faces' textures: in a render's first frame)
 				// its presets and lights first (still hidden: berlinLoading), then its shaders compiled
 				// for those lights (one long freeze at its first frame otherwise), then shown

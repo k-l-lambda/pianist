@@ -46,6 +46,9 @@ const WOOD_GLSL = /* glsl */`
 	uniform float ringScale;		// ring density
 	uniform float roughBase;
 	uniform float seed;
+	uniform float knots;			// 0: clear veneer, 1: the usual knots
+	uniform float grainNoise;		// how far the fine noise bends the rings (1: as cut, less: a clean straight veneer)
+	uniform float poreAmount;		// open pores and their dark blots (1: as cut, 0: a filled, polished veneer)
 
 	struct WoodSample { vec3 albedo; float rough; float height; };
 
@@ -75,7 +78,7 @@ const WOOD_GLSL = /* glsl */`
 		float dist = sqrt( ( q - c ) * ( q - c ) + arc * arc );
 		float warp = fbm( vec2( uv.x * 4.0, pv * 2.0 ), vec2( 4.0, planks * 2.0 ), 4 );
 		float ring = dist * ringScale + warp * 1.5;
-		ring += ( vnoise( vec2( uv.x * 24.0, qp * 30.0 ), vec2( 24.0, 100000.0 ) ) - 0.5 ) * 0.6;
+		ring += ( vnoise( vec2( uv.x * 24.0, qp * 30.0 ), vec2( 24.0, 100000.0 ) ) - 0.5 ) * 0.6 * grainNoise;
 
 		// knots
 		float knot = 0.0;
@@ -86,7 +89,7 @@ const WOOD_GLSL = /* glsl */`
 				vec2 d = vec2( ( fract( uv.x - kc.x + 0.5 ) - 0.5 ) * 1.5, ( pf - kc.y ) * 0.25 );
 				float r = length( d * vec2( 0.6, 1.0 ) );
 				knot = max( knot, smoothstep( 0.012, 0.004, r ) );
-				ring += 4.0 * exp( - r / 0.02 );
+				ring += 4.0 * exp( - r / 0.02 ) * knots;
 			}
 		}
 
@@ -114,10 +117,10 @@ const WOOD_GLSL = /* glsl */`
 		vec3 col = mix( colBase, colDark, clamp( 0.25 + ( fiber - 0.5 ) * 0.4 + ( mottle - 0.5 ) * 0.8 + ( pr - 0.5 ) * 0.25, 0.0, 1.0 ) );
 		col = mix( col, colLate, late * mix( 0.4, 0.2, weathering ) );
 		col *= 0.95 + 0.1 * mottle2;
-		col = mix( col, colLate * 0.7, pores * 0.5 );
+		col = mix( col, colLate * 0.7, pores * 0.5 * poreAmount );
 		// weathering patina, patchy rather than striped
 		col = mix( col, colGray, weathering * ( 0.25 + 0.35 * mottle ) * ( 1.0 - 0.6 * late ) );
-		col = mix( col, colLate * 0.55, knot * 0.8 );
+		col = mix( col, colLate * 0.55, knot * knots * 0.8 );
 		col = mix( col, colLate * 0.35, max( crack, seam * 0.4 ) );
 		col *= 0.95 + 0.1 * pr2;
 		s.albedo = col;
@@ -128,7 +131,7 @@ const WOOD_GLSL = /* glsl */`
 		float h = 0.5;
 		h += weathering * ( late * 0.08 - 0.02 * ( 1.0 - late ) );
 		h += ( fiber - 0.5 ) * 0.03 + ( mottle2 - 0.5 ) * 0.06;
-		h -= pores * 0.04 + crack * 0.8 + seam * 0.4;
+		h -= pores * 0.04 * poreAmount + crack * 0.8 + seam * 0.4;
 		s.height = h;
 
 		return s;
@@ -419,7 +422,7 @@ export class TextureBaker {
 
 		return this.bake( 'weatheredOak', WOOD_GLSL, {
 			colBase: '#6e5643', colDark: '#574332', colLate: '#3b2c21', colGray: '#7d6a58',
-			weathering: 1.0, crackAmount: 1.0, planks: 3, ringScale: 22.0, roughBase: 0.62, seed: 1.7,
+			weathering: 1.0, crackAmount: 1.0, planks: 3, ringScale: 22.0, roughBase: 0.62, seed: 1.7, knots: 1.0, grainNoise: 1.0, poreAmount: 1.0,
 		}, { normalStrength: 2, tile: [ 1.5, 0.75 ] } );
 
 	}
@@ -428,8 +431,24 @@ export class TextureBaker {
 
 		return this.bake( 'walnut', WOOD_GLSL, {
 			colBase: '#6b4630', colDark: '#4a2f1f', colLate: '#2e1c12', colGray: '#6b4630',
-			weathering: 0.0, crackAmount: 0.0, planks: 2, ringScale: 26.0, roughBase: 0.32, seed: 4.2,
+			weathering: 0.0, crackAmount: 0.0, planks: 2, ringScale: 26.0, roughBase: 0.32, seed: 4.2, knots: 1.0, grainNoise: 1.0, poreAmount: 1.0,
 		}, { normalStrength: 1.5, tile: [ 1.5, 0.75 ] } );
+
+	}
+
+	/**
+	 * The stage doors' corridor face: one leaf of walnut veneer, its grain running up the door.
+	 * The door's UVs put u along the leaf's height, so the bake is wide and shallow (the grain
+	 * along the image's x); no joints (planks 1), no knots (a chosen board), a satin finish.
+	 */
+	doorWalnut() {
+
+		// (a selected board: even in tone, the grain fine and straight; the varnish's sheen has to read
+		// across it, so the normal map is shallow and the albedo low in contrast)
+		return this.bake( 'doorWalnut', WOOD_GLSL, {
+			colBase: '#8a6145', colDark: '#855c40', colLate: '#7a5539', colGray: '#8a6145',
+			weathering: 0.0, crackAmount: 0.0, planks: 1, ringScale: 40.0, roughBase: 0.24, seed: 6.4, knots: 0.0, grainNoise: 0.22, poreAmount: 0.18,
+		}, { width: 2048, height: 1024, normalStrength: 0.4 } );
 
 	}
 
@@ -437,7 +456,7 @@ export class TextureBaker {
 
 		return this.bake( 'spruce', WOOD_GLSL, {
 			colBase: '#d9b98a', colDark: '#c9a472', colLate: '#a8804e', colGray: '#d9b98a',
-			weathering: 0.0, crackAmount: 0.0, planks: 8, ringScale: 50.0, roughBase: 0.4, seed: 9.1,
+			weathering: 0.0, crackAmount: 0.0, planks: 8, ringScale: 50.0, roughBase: 0.4, seed: 9.1, knots: 1.0, grainNoise: 1.0, poreAmount: 1.0,
 		}, { normalStrength: 1.0, tile: [ 1.2, 0.6 ] } );
 
 	}
@@ -447,7 +466,7 @@ export class TextureBaker {
 		// (the bridges' and the pins' bushings' hard maple: pale, fine and close-grained)
 		return this.bake( 'maple', WOOD_GLSL, {
 			colBase: '#e2c9a0', colDark: '#d8bb8e', colLate: '#c7a679', colGray: '#e2c9a0',
-			weathering: 0.0, crackAmount: 0.0, planks: 3, ringScale: 90.0, roughBase: 0.45, seed: 5.3,
+			weathering: 0.0, crackAmount: 0.0, planks: 3, ringScale: 90.0, roughBase: 0.45, seed: 5.3, knots: 1.0, grainNoise: 1.0, poreAmount: 1.0,
 		}, { normalStrength: 0.6, tile: [ 0.6, 0.3 ] } );
 
 	}
@@ -456,7 +475,7 @@ export class TextureBaker {
 
 		return this.bake( 'darkInterior', WOOD_GLSL, {
 			colBase: '#3a3129', colDark: '#2c251f', colLate: '#1d1814', colGray: '#3a3129',
-			weathering: 0.3, crackAmount: 0.0, planks: 4, ringScale: 50.0, roughBase: 0.7, seed: 2.3,
+			weathering: 0.3, crackAmount: 0.0, planks: 4, ringScale: 50.0, roughBase: 0.7, seed: 2.3, knots: 1.0, grainNoise: 1.0, poreAmount: 1.0,
 		}, { width: 1024, height: 512, normalStrength: 2, tile: [ 1.5, 0.75 ] } );
 
 	}
