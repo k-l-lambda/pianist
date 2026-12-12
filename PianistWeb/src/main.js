@@ -86,6 +86,9 @@ const settings = {
 	ptFocus: 2,
 	// the path tracer's image denoised (ptdenoise.js: the illumination filtered, variance-guided)
 	ptDenoise: RENDER ? RENDER_OPTS.denoise : params.has( 'denoise' ),
+	// ?mask=1: the piano and its bench alone, white on black (the image models' inpainting mask; the
+	// camera and framing are the frame's own)
+	mask: params.has( 'mask' ) && params.get( 'mask' ) !== '0',
 	lidAngle: 34,
 	volume: 0.5,
 };
@@ -1992,6 +1995,41 @@ function frameBody( dt, scripted = false, jitter = null ) {
 
 }
 
+// The piano's and bench's silhouette (settings.mask): everything else hidden, the piano drawn white and
+// unlit on black — the image models' inpainting mask, at the frame's own camera and size. The bench is
+// the grand's (grand.js adds it to its group).
+const maskWhite = new THREE.MeshBasicMaterial( { color: 0xffffff } );
+function drawMask() {
+
+	if ( ! piano ) return;
+	const r = renderer;
+	const hidden = [];
+	for ( const o of scene.children ) if ( o !== piano.group && o.visible ) { o.visible = false; hidden.push( o ); }
+	const bg = scene.background, ov = scene.overrideMaterial, tone = r.toneMapping, exposure = r.toneMappingExposure;
+	const passes = [ bloomPass.enabled, gtaoPass.enabled, bokehPass.enabled, meterPass.enabled ];
+	try {
+
+		scene.background = MASK_BLACK;
+		scene.overrideMaterial = maskWhite;
+		r.toneMapping = THREE.NoToneMapping;
+		r.toneMappingExposure = 1;
+		bloomPass.enabled = gtaoPass.enabled = bokehPass.enabled = meterPass.enabled = false;
+		composer.render();
+
+	} finally {
+
+		for ( const o of hidden ) o.visible = true;
+		scene.background = bg;
+		scene.overrideMaterial = ov;
+		r.toneMapping = tone;
+		r.toneMappingExposure = exposure;
+		[ bloomPass.enabled, gtaoPass.enabled, bokehPass.enabled, meterPass.enabled ] = passes;
+
+	}
+
+}
+const MASK_BLACK = new THREE.Color( 0x000000 );
+
 function drawFrame() {
 
 	// re-render shadow maps only when something moved or the lighting changed (offline render:
@@ -2034,6 +2072,12 @@ function drawFrame() {
 		}
 
 		hud.textContent = `Path tracing · ${ Math.floor( pathTracer.samples ) } spp · ${ pianoStatus() } · drag to orbit · keys A–' play · Z/X octave · pedals Q/R/Space`;
+
+	} else if ( settings.mask ) {
+
+		drawMask();		// (a silhouette: the piano and its bench alone, for the image models)
+		drawnFrom = composer.readBuffer.texture;
+		hud.textContent = 'Mask · piano and bench';
 
 	} else {
 
