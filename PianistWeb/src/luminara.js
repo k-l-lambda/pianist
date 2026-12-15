@@ -161,14 +161,18 @@ const BOOK_ROWS = {
 // (a frosted tube: `sconce`, its glow on the walls round it too), the niches' own lights, the lines
 // of light in three tiers (led: the ceiling's, the main ones and the only ones blooming; ledWall: the
 // walls' ornament; ledFloor), the windows' outside one of four hours (`outside`; the probe sees it).
-// Neutral white (about 4000 K) by day and at the blue hour, warm (2700-3000 K) at night. Bloom faint (a bright room: more reads overexposed). ACES keeps the contrast.
-// The windows lead: their sky bright, the room's own light in the bake scaled by `bakeInterior` (the day's most).
-// (the shelvings' light, `shelf`, `arch` (their back's edge, × shelf) and `shelfColor`: fitted to the close-up 22a45a68
-// at a camera fitted to it, tools/luminara-shelf-fit.mjs (Afternoon, the shelving at 1.2 × the close-up's: shelf 0.675, its band 0.5 (bounded ≥ 0.5: a strip under each shelf), arch
-// 0.47 (bounded ≤ 0.5: the edge's light faint), shelfFill 10.25 (the niche's fill: refitted with the 2048 bake on, 8.75 without), #ff9447; the
-// others scaled as before))
+// Afternoon (the f7a6e53c panorama): sunlight through window R across the rug, neutral dome spots as fill.
+// Keep the city cool and below the bloom of the warm coves. The shelving's strips do more of the work
+// than its frontal fill (the other hours retain the close-up fit from tools/luminara-shelf-fit.mjs).
 export const LUMINARA_PRESETS = {
-	'Afternoon': { skyHdr: 6, skySat: 2.8, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.55, shelf: 0.675, shelfBand: 0.5, arch: 0.47, shelfFill: 10.25, shelfColor: '#ff9447', outside: 'day', sky: 1.6, cove: 1.6, coveColor: '#ffe8cc', dome: 130, downColor: '#fff1e2', sconce: 5, sconceColor: '#fff0dc', niche: 1.0, nicheColor: '#ffe4c2', led: 12, ledWall: 2.8, ledFloor: 1.1, ledColor: '#ffe9cf', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.75, exposure: 0.56, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 7.62 },
+	'Afternoon': {
+		outside: 'day', sky: 1.25, skyHdr: 2.5, skySat: 1.5, sunCore: 1, sun: 4, sunColor: '#ffdfc2', sunAz: 111, sunEl: 20,
+		moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.55,
+		shelf: 1.15, shelfBand: 0.5, arch: 0.47, shelfFill: 5.3, shelfColor: '#ff8a41',
+		cove: 1.1, coveColor: '#ffc8ac', dome: 24, downColor: '#fff6f4', sconce: 3.9, sconceColor: '#ffc697', niche: 1, nicheColor: '#ffe4c2',
+		led: 8.5, ledWall: 3.5, ledFloor: 4.8, ledColor: '#ffad70', top: 0, topColor: '#fff0dc', topAngle: 15,
+		env: 1.1, exposure: 0.55, tone: 'ACES', saturation: 1, bloom: 0.13, bloomThreshold: 3.5,
+	},
 	'Golden hour': { skyHdr: 3.56, skySat: 1, sunCore: 10, sun: 16, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.743, shelfBand: 0.5, arch: 0.47, shelfFill: 11.275, shelfColor: '#ff8f40', outside: 'sunset', sky: 1.6, cove: 1.5, coveColor: '#ffdcb0', dome: 100, downColor: '#ffe2c2', sconce: 4.6, sconceColor: '#ffe4c4', niche: 1.1, nicheColor: '#ffd6a8', led: 13, ledWall: 3, ledFloor: 1.2, ledColor: '#ffdcb2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.7, exposure: 0.58, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 7.89 },
 	'Blue hour': { skyHdr: 4, skySat: 1, sunCore: 1, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.81, shelfBand: 0.5, arch: 0.47, shelfFill: 12.3, shelfColor: '#ffa865', outside: 'dusk', sky: 1.5, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, cove: 1.1, coveColor: '#fff0e0', dome: 70, downColor: '#fff5ec', sconce: 3.3, sconceColor: '#fff3e6', niche: 0.65, nicheColor: '#ffecd6', led: 8, ledWall: 1.8, ledFloor: 0.7, ledColor: '#fff1e2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.62, exposure: 0.6, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8.16 },
 	'Night': { skyHdr: 4.22, skySat: 1, sunCore: 1, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, baked: true, bakeInterior: 0.85, shelf: 0.878, shelfBand: 0.5, arch: 0.47, shelfFill: 13.325, shelfColor: '#ff8a3a', outside: 'night', sky: 0.5, moon: 1, moonLight: 0.7, stars: 1, clouds: 0.55, cove: 2.2, coveColor: '#ffc283', dome: 140, downColor: '#ffcd95', sconce: 6.5, sconceColor: '#ffd6a4', niche: 1.3, nicheColor: '#ffc07a', led: 15, ledWall: 3.4, ledFloor: 1.4, ledColor: '#ffc283', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.55, exposure: 0.62, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8.43 },
@@ -1165,10 +1169,10 @@ export class Luminara {
 		this.bakes = null;		// preset -> { map, scale } (the pack's, while its shell is ours)
 
 		this.materials = {
-			wall: phys( { color: '#f1e3cf', roughness: 0.85, side: THREE.DoubleSide } ),		// (warm cream, plain, as the reference's: its light and shade the bake's)
-			ceiling: phys( { color: '#f3e8d8', roughness: 0.9, side: THREE.DoubleSide } ),
-			// the pilasters, the frames, the shelves, the doors: white lacquer
-			lacquer: phys( { color: '#f3ebdf', roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12, side: THREE.DoubleSide } ),
+			// Satin plaster, a softer ceiling and ivory lacquer with a broad highlight on the mouldings.
+			wall: phys( { color: '#f4d5c9', roughness: 0.4, side: THREE.DoubleSide } ),
+			ceiling: phys( { color: '#f3d4d1', roughness: 0.58, side: THREE.DoubleSide } ),
+			lacquer: phys( { color: '#ffeeea', roughness: 0.29, clearcoat: 0.7, clearcoatRoughness: 0.16, side: THREE.DoubleSide } ),
 			// the sconces' frosted tubes: lit through, brightest in the middle
 			sconce: phys( { color: '#fbf4ea', roughness: 0.35, clearcoat: 0.6, emissive: new THREE.Color( '#ffdcb0' ), emissiveMap: gradient( v => 0.72 + 0.28 * Math.sin( Math.PI * v ) ) } ),
 			brass: phys( { color: '#d6a95c', metalness: 1, roughness: 0.3, side: THREE.DoubleSide } ),
@@ -1180,15 +1184,12 @@ export class Luminara {
 			// the staff and its notes round the first riser (additive)
 			staff: new THREE.MeshBasicMaterial( { map: staffTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide } ),
 			// the round rug under the piano: wool (its pattern from the pack), a fibre normal map, sheen
-			rug: phys( { color: '#f4efe6', roughness: 1, normalMap: fibreNormalMap(), normalScale: new THREE.Vector2( 0.6, 0.6 ), sheen: 1, sheenColor: new THREE.Color( '#fff6ea' ), sheenRoughness: 0.5 } ),
+			rug: phys( { color: '#d2b8bb', roughness: 1, normalMap: fibreNormalMap(), normalScale: new THREE.Vector2( 0.6, 0.6 ), sheen: 0.35, sheenColor: new THREE.Color( '#fff6ea' ), sheenRoughness: 0.5 } ),
 			// the clef and its staff: thick acrylic lit from within (the walls' brightest light, below the bloom)
 			neon: phys( { color: '#fff8ee', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, emissive: new THREE.Color( '#ffe2bc' ), emissiveIntensity: 6 } ),
-			// the floor (its marble from the pack; plain until then)
-			// (polished, not a mirror: the probe's cube, 256 a face, would show its thin lines of light
-			// broken into dashes; the reference's floor reflects softly too)
-			// (mirror-polished: its reflection a planar one, floorMirror; the probe only where that has nothing)
-			floor: phys( { color: '#e6e3de', roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 } ),
-			border: phys( { color: '#c9c3b8', roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 } ),
+			// Polished marble: keep the window shapes in the planar reflection, but spread the sun's glint.
+			floor: phys( { color: '#fff9ff', roughness: 0.14, clearcoat: 0.55, clearcoatRoughness: 0.09 } ),
+			border: phys( { color: '#dfcfc8', roughness: 0.14, clearcoat: 0.55, clearcoatRoughness: 0.09 } ),
 			inlay: phys( { color: '#d6a95c', metalness: 1, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2 } ),
 			// the risers lit from their lip (bright at the foot), the dome (brighter to its crown, rings)
 			cove: phys( { color: '#f2e4d0', roughness: 0.9, emissive: new THREE.Color( '#ffd9a8' ), emissiveMap: gradient( v => 0.12 + 0.88 * Math.exp( - 3.5 * v ) ), side: THREE.DoubleSide } ),
@@ -2084,7 +2085,7 @@ export class Luminara {
 		this.sun.castShadow = true;
 		this.sun.shadow.mapSize.set( 4096, 4096 );
 		Object.assign( this.sun.shadow.camera, { left: - 9, right: 9, top: 9, bottom: - 9, near: 1, far: 40 } );
-		this.sun.shadow.bias = - 0.0002; this.sun.shadow.normalBias = 0.02; this.sun.shadow.radius = 4;
+		this.sun.shadow.bias = - 0.0002; this.sun.shadow.normalBias = 0.02;
 		this.sun.target.position.set( 0, 0, 0 );
 		this.lights.add( this.sun, this.sun.target );
 
@@ -2115,6 +2116,7 @@ export class Luminara {
 		S.uSkyHdrMap.value = hdr ?? S.uSkyHdrMap.value; S.uSkyHdr.value = hdr ? L.skyHdr ?? 0 : 0;
 		S.uMoon.value = L.moon ?? 0; S.uStars.value = L.stars ?? 0; S.uClouds.value = moonOn ? L.clouds ?? 0 : 0;
 		const sunDir = sunOn ? S.uSunDir.value : S.uMoonDir.value;
+		this.sun.shadow.radius = L.outside === 'day' ? 14 : 4;		// soft daylight through the clouds, sharper at sunset
 		this.sun.position.copy( sunDir ).multiplyScalar( 20 );
 		this.sun.color.set( sunOn ? L.sunColor ?? '#ffc890' : '#b8c8e8' );
 		this.sun.userData.intensity = sunOn ? L.sun : moonOn ? L.moonLight ?? 0 : 0;
@@ -2180,7 +2182,8 @@ export class Luminara {
 		if ( bake?.map ) { this.bakeU.uBake.value = bake.map; this.bakeU.uBakeScale.value = bake.scale; }
 		const sky = this.skies[ L.outside ] ?? Object.values( this.skies )[ 0 ];
 		if ( sky && M.sky.map !== sky ) { M.sky.map = sky; M.sky.needsUpdate = ! M.sky.map; }
-		M.sky.color.setScalar( this.pack ? L.sky : 0.25 * L.sky );
+		// Cool the day panorama's near-white haze without shifting the room or the sun disc.
+		M.sky.color.set( L.outside === 'day' ? 0xdae7ff : 0xffffff ).multiplyScalar( this.pack ? L.sky : 0.25 * L.sky );
 		for ( const { raster, pt } of this._ptTwins?.values() ?? [] ) {		// (path tracing's emitting twins: setMode)
 
 			pt.emissive.copy( raster.color ); pt.emissiveMap = raster.map ?? null; pt.emissiveIntensity = 1;
@@ -2460,7 +2463,7 @@ export class Luminara {
 		// the textures on the swatches
 		this._bakeSrc = { nodes, mapOf };
 		const marble = mapOf( 'marble' ), rugMap = mapOf( 'rug' );
-		if ( rugMap ) { rugMap.colorSpace = THREE.SRGBColorSpace; rugMap.anisotropy = 8; M.rug.map = rugMap; M.rug.color.set( '#ffffff' ); M.rug.needsUpdate = true; }
+		if ( rugMap ) { rugMap.colorSpace = THREE.SRGBColorSpace; rugMap.anisotropy = 8; M.rug.map = rugMap; M.rug.needsUpdate = true; }
 		for ( const [ hour, name ] of [ [ 'day', 'sky-day' ], [ 'sunset', 'sky-sunset' ], [ 'dusk', 'sky-dusk' ], [ 'night', 'sky-night' ], [ 'day', 'sky' ] ] ) {
 
 			const sky = mapOf( name );
