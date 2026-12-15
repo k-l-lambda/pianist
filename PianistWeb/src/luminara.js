@@ -619,9 +619,8 @@ function ringsGeometry( rings, flat = false ) {
 
 /**
  * A glyph's glow and relief, as maps over its em box (the extrusion's cap UVs: its outline's x, y):
- * the outline filled, its distance inside (a two-pass chamfer transform) the stroke's depth; the glow
- * brightest along each stroke's middle and dimmer to its edges (lit acrylic: its light gathers in the
- * thick of it), a little brighter to the top; the relief a dome over the stroke (its normal map).
+ * the outline filled, its distance inside (a two-pass chamfer transform) the stroke's depth. The
+ * clef has a bright polished rim around a frosted face; the little notes glow all the way through.
  */
 function glyphMaps( G ) {
 
@@ -656,9 +655,17 @@ function glyphMaps( G ) {
 	const gain = 0.6 * 0.03 * sc;		// (the relief's slope: its height in px over a stroke's half width)
 	for ( let y = 0; y < H; ++ y ) for ( let x = 0; x < W; ++ x ) {
 
-		const i = y * W + x, t = tt[ i ], up = 1 - y / H;
-		const e = D[ i ] ? 0.22 + 0.78 * t ** 1.4 + 0.1 * up : 0.3;		// (its middle bright, its edges dim; outside: the sides' and bevels' texels)
-		glow[ 4 * i ] = glow[ 4 * i + 1 ] = glow[ 4 * i + 2 ] = Math.min( 255, Math.round( 255 * e / 1.1 ) ); glow[ 4 * i + 3 ] = 255;
+		const i = y * W + x, t = tt[ i ];
+		// Warm opal core, white-hot cut edges and a brighter round terminal at the foot.
+		const rim = Math.exp( - D[ i ] / ( 0.005 * sc ) );
+		const up = 1 - y / H;
+		const core = G === GLYPHS.clef ? 0.19 + 0.6 * ( 1 - THREE.MathUtils.smoothstep( up, 0.12, 0.19 ) )
+			: 0.18 + 0.22 * t + 0.6 * ( 1 - THREE.MathUtils.smoothstep( up, 0.2, 0.36 ) );
+		const e = core + ( 1 - core ) * rim;
+		glow[ 4 * i ] = Math.round( 255 * e );
+		glow[ 4 * i + 1 ] = Math.round( 255 * e * ( 0.9 + 0.1 * rim ) );
+		glow[ 4 * i + 2 ] = Math.round( 255 * e * ( 0.62 + 0.38 * rim ) );
+		glow[ 4 * i + 3 ] = 255;
 		const dx = ( h( x + 1, y ) - h( x - 1, y ) ) * gain / 2, dy = ( h( x, y - 1 ) - h( x, y + 1 ) ) * gain / 2, l = Math.hypot( dx, dy, 1 );		// (y up: the image's rows down)
 		nor[ 4 * i ] = Math.round( 255 * ( 0.5 - 0.5 * dx / l ) ); nor[ 4 * i + 1 ] = Math.round( 255 * ( 0.5 - 0.5 * dy / l ) ); nor[ 4 * i + 2 ] = Math.round( 255 * ( 0.5 + 0.5 / l ) ); nor[ 4 * i + 3 ] = 255;
 
@@ -678,6 +685,43 @@ function glyphMaps( G ) {
 
 }
 
+
+/** Light spilling back onto the plaster. Blur the actual emitters in wall space at two distances:
+ * a tight glow along the strokes and a softer wash. The wall's original UVs survive the bake;
+ * add to the raster irradiance, not the wall's emission (the path tracer sees the real lamps). */
+function clefSpill( wall, source, phi, hw ) {
+
+	const canvas = document.createElement( 'canvas' );
+	canvas.width = source.width; canvas.height = source.height;
+	const ctx = canvas.getContext( '2d' );
+	ctx.globalCompositeOperation = 'lighter';
+	for ( const [ blur, weight ] of [ [ 0.036, 0.55 ], [ 0.135, 0.45 ] ] ) {
+
+		ctx.filter = `blur(${ blur * canvas.height / LUMINARA.wall }px)`;
+		ctx.globalAlpha = weight;
+		ctx.drawImage( source, 0, 0 );
+
+	}
+	const color = new THREE.Color(), map = new THREE.CanvasTexture( canvas );
+	const transform = new THREE.Vector3( 2.5 / ( 2 * hw ), 2.5 / LUMINARA.wall, 0.5 - phi * R / ( 2 * hw ) );
+	chainCompile( wall, shader => {
+
+		shader.uniforms.uClefMap = { value: map };
+		shader.uniforms.uClefLight = { value: color };
+		shader.uniforms.uClefUV = { value: transform };
+		shader.vertexShader = shader.vertexShader
+			.replace( '#include <common>', '#include <common>\nuniform vec3 uClefUV; varying vec2 vClefUV;' )
+			.replace( '#include <uv_vertex>', '#include <uv_vertex>\nvClefUV = uv * uClefUV.xy + vec2( uClefUV.z, 0.0 );' );
+		shader.fragmentShader = shader.fragmentShader
+			.replace( '#include <common>', '#include <common>\nuniform sampler2D uClefMap; uniform vec3 uClefLight; varying vec2 vClefUV;' )
+			.replace( '#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+				float fade = smoothstep( 0.0, 0.065, min( vClefUV.x, 1.0 - vClefUV.x ) );
+				irradiance += uClefLight * texture2D( uClefMap, vClefUV ).a * fade;` );
+
+	}, 'luminaraClef' );
+	return color;
+
+}
 
 /** A gradient along u (64 x 1, linear): a staff line's glow along it. */
 function gradientU( f ) {
@@ -1871,53 +1915,87 @@ export class Luminara {
 	 */
 	_clefLight( add, phiC, hw = 1.7 ) {		// (`hw`: its bay's half width: the staff across it)
 
-		const M = this.materials, off = 0.035;
-		this.neons ??= {};		// per glyph: its own glow and relief maps (glyphMaps); the staff's
+		const M = this.materials, half = hw - LUMINARA.pilaster / 2;
+		const mask = document.createElement( 'canvas' );
+		mask.height = 768; mask.width = Math.round( mask.height * 2 * hw / LUMINARA.wall );
+		const ctx = mask.getContext( '2d' );
+		ctx.translate( mask.width / 2, mask.height ); ctx.scale( mask.width / ( 2 * hw ), - mask.height / LUMINARA.wall );
+		this.neons ??= {};
+		M.clefChannel ??= phys( { color: '#edc78b', metalness: 0.88, roughness: 0.26 } );
 		const glyph = ( name, s, y, h ) => {
 
 			const G = GLYPHS[ name ], path = new THREE.ShapePath();
 			for ( const c of G.contours ) { path.moveTo( c[ 0 ][ 0 ], c[ 0 ][ 1 ] ); for ( let i = 1; i < c.length; ++ i ) path.lineTo( c[ i ][ 0 ], c[ i ][ 1 ] ); }
-			const shapes = path.toShapes( false );
-			const g = new THREE.ExtrudeGeometry( shapes, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.009, bevelSegments: 5, curveSegments: 4 } );
+			const clef = name === 'clef', shapes = path.toShapes( false );
+			const g = new THREE.ExtrudeGeometry( shapes, { depth: 0.12, bevelThickness: 0.05, bevelSize: clef ? 0.004 : 0.002, bevelSegments: 4 } );
 			g.computeBoundingBox();
-			const b = g.boundingBox, k = h / ( b.max.y - b.min.y ), kz = 0.05 / 0.22;		// (5 cm deep, whatever its height: it stands out of the wall)
-			g.translate( - ( b.min.x + b.max.x ) / 2, - b.min.y, 0.05 ).scale( k, k, kz );
+			const b = g.boundingBox, k = h / ( b.max.y - b.min.y ), kx = k * ( clef ? 0.76 : 0.62 );
+			const cx = ( b.min.x + b.max.x ) / 2, lean = clef ? 0.034 : 0, dx = - kx * cx - lean * ( k * b.min.y + h / 2 );
+			// Tilt the loop to the right over the foot. The opal face sits in a shallow gold channel,
+			// in front of the staff; keep the outline UVs on both faces.
+			const face = frameAt( phiC - s / R, R - ( clef ? 0.066 : 0.032 ), y );
+			face.multiply( new THREE.Matrix4().set( kx, lean * k, 0, dx, 0, k, 0, - k * b.min.y, 0, 0, ( clef ? 0.032 : 0.014 ) / 0.22, 0, 0, 0, 0, 1 ) );
+			if ( clef ) {
+
+				const channel = new THREE.ExtrudeGeometry( shapes, { depth: 0.105, bevelThickness: 0.01, bevelSize: 0.011, bevelSegments: 2 } );
+				add( channel.translate( 0, 0, - 0.11 ).applyMatrix4( face ), M.clefChannel );
+
+			}
+			ctx.save(); ctx.transform( kx, 0, lean * k, k, s + dx, y - k * b.min.y );
+			ctx.beginPath();
+			for ( const c of G.contours ) { ctx.moveTo( ...c[ 0 ] ); for ( const p of c ) ctx.lineTo( ...p ); ctx.closePath(); }
+			ctx.fill();
+			// The note heads are closer to the wall than the clef. Weight their hot lower ends more.
+			if ( ! clef ) {
+
+				ctx.lineWidth = 0.055; ctx.lineJoin = 'round';
+				const weight = ctx.createLinearGradient( 0, b.min.y, 0, b.max.y );
+				weight.addColorStop( 0, '#fff' ); weight.addColorStop( 0.5, 'transparent' );
+				ctx.strokeStyle = weight; ctx.stroke();
+
+			}
+			ctx.restore();
 			if ( ! this.neons[ name ] ) {
 
 				const maps = this._glyphMaps?.[ name ] ?? glyphMaps( G ), m = M.neon.clone();		// (_buildShell made them a frame each)
-				m.color.set( '#8c8378' );		// (acrylic lit from within: its own light leads, the room's on it less)
-				m.emissiveMap = maps.glow; m.normalMap = maps.normal; m.normalScale = new THREE.Vector2( 1.4, 1.4 ); m.clearcoatNormalMap = maps.normal;
+				m.color.set( '#906d49' );
+				m.emissiveMap = maps.glow; m.normalMap = maps.normal; m.normalScale.setScalar( 0.48 ); m.clearcoatNormalMap = maps.normal;
 				this.neons[ name ] = m;
 
 			}
-			add( g.applyMatrix4( frameAt( phiC - s / R, R - off, y ) ), this.neons[ name ] );
+			add( g.applyMatrix4( face ), this.neons[ name ] );
 
 		};
-		const ks = Math.min( 1, ( hw - 0.25 ) / 1.45 );		// (in a narrow bay, smaller)
-		glyph( 'clef', - 1.05 * ks, 1.22 + 0.2 * ( 1 - ks ), 2.05 * ( 0.75 + 0.25 * ks ) );
-		// the staff: five lines from behind the clef across to the right, rising and waving, brighter in the middle
-		this.neons.staff ??= Object.assign( M.neon.clone(), { emissiveMap: gradientU( u => 0.55 + 0.45 * Math.sin( Math.PI * u ) ** 0.7 ) } );
-		const line = ( k, t ) => {
-
-			const sx = ( - 1.4 + 3.0 * t ) * ks, y = 1.88 + 0.12 * k * ( 1 + 0.35 * t ) + 0.36 * t + 0.14 * Math.sin( Math.PI * ( 1.6 * t + 0.15 ) );
-			return [ sx, y ];
-
-		};
+		glyph( 'clef', - 0.255 * half, 1.65, 1.88 );
+		// The five fine filaments dip behind the clef's foot and sweep up to the right pilaster.
+		this.neons.staff ??= Object.assign( M.neon.clone(), { emissiveMap: gradientU( u => 0.46 + 0.54 * Math.sin( Math.PI * u ) ) } );
+		const line = ( k, t ) => [ ( 2 * t - 1 ) * half,
+			1.38 + 0.61 * ( 1 - Math.cos( Math.PI * ( t - 0.2 ) ) ) + 0.08 * ( 1 - t ) ** 6 + k * ( 0.16 - 0.02 * t ) ];
+		const radius = 0.007;
+		ctx.lineWidth = 2 * radius;
 		for ( let k = 0; k < 5; ++ k ) {
 
 			const pts = [];
-			for ( let i = 0; i <= 60; ++ i ) pts.push( line( k, i / 60 ) );
-			const curve = new THREE.CatmullRomCurve3( pts.map( ( [ sx, y ] ) => onWall( phiC, sx, y, R - off ) ) );
-			add( new THREE.TubeGeometry( curve, 180, 0.012, 10, false ), this.neons.staff );
+			ctx.beginPath();
+			for ( let i = 0; i <= 48; ++ i ) {
+
+				const [ s, y ] = line( k, i / 48 );
+				pts.push( onWall( phiC, s, y, R - 0.015 ) ); ctx.lineTo( s, y );
+
+			}
+			ctx.stroke();
+			add( new THREE.TubeGeometry( new THREE.CatmullRomCurve3( pts ), 72, radius, 8, false ), this.neons.staff );
 
 		}
-		// notes on it
-		for ( const [ name, t, k, h ] of [ [ 'quaver', 0.34, 2.6, 0.4 ], [ 'quavers', 0.55, 1.4, 0.44 ], [ 'crotchet', 0.72, 3.2, 0.36 ], [ 'quaver', 0.88, 1.9, 0.4 ] ] ) {
+		// Head positions in staff spaces, small enough to leave the swoop legible.
+		for ( const [ name, t, k, h ] of [ [ 'quaver', 0.09, 1, 0.18 ], [ 'crotchet', 0.19, 2.5, 0.16 ], [ 'quaver', 0.53, 1, 0.19 ],
+			[ 'crotchet', 0.64, 3.5, 0.23 ], [ 'quaver', 0.68, 0, 0.34 ], [ 'quaver', 0.77, 2, 0.26 ], [ 'quavers', 0.89, 1.5, 0.24 ] ] ) {
 
 			const [ sx, y ] = line( k, t );
-			glyph( name, sx, y - 0.06, h );
+			glyph( name, sx, y - 0.14 * h, h );
 
 		}
+		this.clefLight ??= clefSpill( M.wall, mask, phiC, hw );
 
 	}
 
@@ -2124,7 +2202,15 @@ export class Luminara {
 		this.sun.visible = this.sun.userData.intensity > 0;
 		this.lights.updateMatrixWorld( true );
 		M.sconce.emissive.set( L.sconceColor ); M.sconce.emissiveIntensity = L.sconce;
-		for ( const m of [ M.neon, ...Object.values( this.neons ?? {} ) ] ) { m.emissive.set( L.ledColor ).lerp( new THREE.Color( '#ffffff' ), 0.35 ); m.emissiveIntensity = 0.9 * L.ledWall; }		// (its middle about 2.5, its edges under 1: below saturation, its gradient reads)
+		// From the same dimmer: a bright edge on the clef, finer gold lines, little pools of light on the notes.
+		for ( const [ name, m ] of Object.entries( this.neons ) ) {
+
+			m.emissive.set( L.ledColor );
+			if ( name !== 'staff' ) m.emissive.lerp( M.neon.color, 0.12 );
+			m.emissiveIntensity = L.ledWall * ( name === 'clef' ? 2.65 : name === 'staff' ? 0.85 : 2.5 );
+
+		}
+		this.clefLight.set( L.ledColor ).multiplyScalar( 3.1 * L.ledWall );
 		if ( this.lampLight ) { this.lampLight.color.set( L.sconceColor ); this.lampLight.intensity = 0.35 * L.sconce; this.lampLight.visible = L.sconce > 0; }
 		for ( const m of this.shades ?? [] ) { m.emissive.set( L.sconceColor ); m.emissiveIntensity = 0.5 * L.sconce; }
 		for ( const l of this.ornamentLights ?? [] ) { l.intensity = l.userData.base * L.sconce / 5; l.visible = L.sconce > 0; }		// (an ornament's own lamp: its intensity at sconce 5, its colour its own)
