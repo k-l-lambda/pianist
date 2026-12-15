@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { phys } from './common.js';
 
 /** The dial's face: an ivory disc, a fine ring, four radial lines, ticks, a cross hair (sRGB canvas). */
@@ -31,7 +32,7 @@ function dialTexture() {
 }
 
 /** A book's spine: its cover colour, a title and a publisher's mark in small letter-spaced serif type (sRGB canvas). */
-function spineTexture( base, ink, seed, words ) {
+function spineTexture( base, ink, words ) {
 
 	const W = 2048, H = 180, c = document.createElement( 'canvas' ); c.width = W; c.height = H;		// (≈ the spine's aspect, 0.5 × 0.044 m)
 	const g = c.getContext( '2d' );
@@ -41,8 +42,9 @@ function spineTexture( base, ink, seed, words ) {
 	g.fillStyle = ink; g.textBaseline = 'middle';
 	g.font = '500 56px "Times New Roman", Georgia, serif'; g.letterSpacing = '9px';
 	g.fillText( words[ 0 ], 60, H * 0.52 );
+	const subtitleX = 140 + g.measureText( words[ 0 ] ).width;
 	g.font = '400 40px "Times New Roman", Georgia, serif'; g.letterSpacing = '6px';
-	g.globalAlpha = 0.85; g.fillText( words[ 1 ], 60 + g.measureText( words[ 0 ] ).width * 1.45 + 80, H * 0.54 );
+	g.globalAlpha = 0.85; g.fillText( words[ 1 ], subtitleX, H * 0.54 );
 	g.globalAlpha = 1; g.font = '600 64px "Times New Roman", Georgia, serif'; g.letterSpacing = '0px';
 	g.fillText( words[ 2 ], W * 0.79, H * 0.52 );
 	g.font = '400 34px "Times New Roman", Georgia, serif'; g.letterSpacing = '4px';
@@ -60,7 +62,7 @@ function rosette( brass ) {
 	const petal = q => 1 + 0.16 * Math.cos( 8 * q );
 	const prof = [ [ 0.3, 0.0085 ], [ 0.5, 0.008 ], [ 0.7, 0.0068 ], [ 0.88, 0.0048 ], [ 1.0, 0.0022 ], [ 1.0, 0 ] ], seg = 96, P = [], I = [];
 	prof.forEach( ( [ r, z ] ) => { for ( let i = 0; i < seg; ++ i ) { const q = 2 * Math.PI * i / seg, k = 1 + ( petal( q ) - 1 ) * r; P.push( 0.0125 * r * k * Math.cos( q ), 0.0125 * r * k * Math.sin( q ), z ); } } );
-	for ( let j = 0; j < prof.length - 1; ++ j ) for ( let i = 0; i < seg; ++ i ) { const a = j * seg + i, b = j * seg + ( i + 1 ) % seg; I.push( a, b, b + seg, a, b + seg, a + seg ); }
+	for ( let j = 0; j < prof.length - 1; ++ j ) for ( let i = 0; i < seg; ++ i ) { const a = j * seg + i, b = j * seg + ( i + 1 ) % seg; I.push( a, b + seg, b, a, a + seg, b + seg ); }
 	const geo = new THREE.BufferGeometry(); geo.setAttribute( 'position', new THREE.Float32BufferAttribute( P, 3 ) ); geo.setIndex( I ); geo.computeVertexNormals();
 	g.add( new THREE.Mesh( geo, brass ) );
 	g.add( new THREE.Mesh( new THREE.SphereGeometry( 0.0048, 24, 12, 0, 2 * Math.PI, 0, Math.PI / 2 ).rotateX( Math.PI / 2 ).translate( 0, 0, 0.0075 ), brass ) );		// (the boss, domed)
@@ -77,21 +79,34 @@ export function build() {
 	const brass = phys( { color: '#dbbb80', metalness: 1, roughness: 0.26 } );
 	const footBrass = phys( { color: '#9c8460', metalness: 1, roughness: 0.4 } );
 	const face = phys( { map: dialTexture(), roughness: 0.35, clearcoat: 0.6, clearcoatRoughness: 0.05 } );
-	const pages = phys( { color: '#efe8db', roughness: 0.85 } );
+	// Paper signatures on the three exposed edges. The page blocks' box UVs run vertically on all three.
+	const paper = new Uint8Array( 128 * 4 );
+	for ( let i = 0; i < 128; ++ i ) {
+
+		const v = i % 16 === 0 ? 155 : i % 4 === 0 ? 201 : 250;
+		paper.set( [ v, v, v, 255 ], i * 4 );
+
+	}
+	const grain = new THREE.DataTexture( paper, 1, 128 );
+	grain.magFilter = THREE.LinearFilter; grain.minFilter = THREE.LinearMipmapLinearFilter; grain.generateMipmaps = true; grain.needsUpdate = true;
+	const pages = phys( { color: '#f5ebda', roughness: 0.85, map: grain } );
 	const edge = phys( { color: '#d9c7a2', metalness: 0.6, roughness: 0.35 } );		// (the thin line framing the front)
 	// the books: [ width, height, depth, cover, ink, x offset, z offset ], bottom up
 	let y = 0;
 	for ( const [ w, h, d, cover, ink, dx, dz, words ] of [ [ 0.5, 0.044, 0.3, '#d6d5d3', '#77736c', 0, 0, [ 'MAISON LUMIÈRE', 'interiors & light', 'R', 'éd.' ] ], [ 0.49, 0.04, 0.29, '#a9b0ba', '#e3c48a', - 0.004, 0.004, [ 'NOCTURNES', 'a quiet room in music', 'A', 'vol.' ] ] ] ) {
 
-		const spine = phys( { map: spineTexture( cover, ink, 0, words ), roughness: 0.38, metalness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.25 } );		// (a satin, faintly metallic cloth: the close-up's sheen)
-		const coverM = phys( { color: cover, roughness: 0.4, metalness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.3 } );		// (a silvery-grey satin)
-		const t = 0.0025;		// (the boards' thickness)
-		// covers (top, bottom, the spine at the front: the box's +z face), the page block inset behind them
-		const box = new THREE.BoxGeometry( w, h, d );
-		const mats = [ pages, coverM, coverM, coverM, spine, pages ];		// (+x the fore edge's side, −x, +y, −y, +z the spine, −z)
-		const b = new THREE.Mesh( box, mats ); b.position.set( dx, y + h / 2, dz ); group.add( b );
-		// the page block: a lighter inset band on the fore edges (right, back)
-		mesh( new THREE.BoxGeometry( 0.002, h - 2 * t, d - 2 * t ).translate( dx + w / 2 + 0.0005, y + h / 2, dz ), pages );
+		const spine = phys( { map: spineTexture( cover, ink, words ), roughness: 0.38, metalness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.25 } );
+		const coverM = phys( { color: cover, roughness: 0.4, metalness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.3 } );
+		const t = 0.0035, binding = 0.009, cy = y + h / 2;
+		// The hard boards overhang the paper on both ends and at the back. The spine wraps
+		// around the ends: project the lettering from the front so it appears only once.
+		for ( const top of [ - 1, 1 ] ) mesh( new RoundedBoxGeometry( w, t, d - binding, 1, 0.001 )
+			.translate( dx, cy + top * ( h - t ) / 2, dz - binding / 2 ), coverM );
+		mesh( new THREE.BoxGeometry( w - 0.012, h - 2 * t, d - binding - 0.006 ).translate( dx, cy, dz - binding / 2 + 0.003 ), pages );
+		const back = new RoundedBoxGeometry( w, h, binding, 2, 0.003 );
+		const { uv, position } = back.attributes;
+		for ( let i = 0; i < position.count; ++ i ) uv.setXY( i, 0.5 + position.getX( i ) / w, 0.5 + position.getY( i ) / h );
+		mesh( back.translate( dx, cy, dz + ( d - binding ) / 2 ), spine );
 		y += h;
 
 	}
@@ -108,7 +123,7 @@ export function build() {
 	part( new THREE.BoxGeometry( gx1 - gx0, gy1 - gy0, 0.003 ).translate( ( gx0 + gx1 ) / 2, ( gy0 + gy1 ) / 2, zf - 0.001 ), recess );
 	const slats = [], n = 22, pitch = ( gy1 - gy0 ) / n;
 	for ( let k = 0; k < n; ++ k ) slats.push( new RoundedBoxGeometry( gx1 - gx0 - 0.004, pitch * 0.5, 0.004, 1, 0.0012 ).translate( ( gx0 + gx1 ) / 2, gy0 + pitch * ( k + 0.5 ), zf + 0.0008 ) );
-	for ( const g of slats ) part( g, cream );
+	part( mergeGeometries( slats ), cream );
 	// the dial: an ivory face, a brass bezel, a gold centre knob, a hairline across, a dot above
 	const dx = x0 + W / 2 - 0.075, dy = yb + H * 0.6, R = 0.047;
 	part( new THREE.CircleGeometry( R - 0.004, 64 ).translate( dx, dy, zf + 0.002 ), face );
@@ -130,7 +145,8 @@ export function build() {
 		for ( const [ w, h, x, yy ] of [ [ 2 * ex, t, 0, ey ], [ 2 * ex, t, 0, - ey ], [ t, 2 * ey, ex, 0 ], [ t, 2 * ey, - ex, 0 ] ] ) part( new THREE.BoxGeometry( w, h, 0.0008 ).translate( x0 + x, cy + yy, z ), edge );
 
 	}
-	radio.scale.setScalar( RS ); radio.position.set( 0.012, y, 0.3 / 2 - ( z0 + D / 2 ) * RS - 0.012 );
+	// Allow for the projecting tuning knob as well as the body, keeping both inside the books' footprint.
+	radio.scale.setScalar( RS ); radio.position.set( 0.012, y, 0.3 / 2 - ( z0 + D / 2 ) * RS - 0.022 );
 	group.add( radio );
 	group.traverse( o => { if ( o.isMesh ) { for ( const m of [ o.material ].flat() ) m.side = THREE.FrontSide; } } );
 	// centred in x and z

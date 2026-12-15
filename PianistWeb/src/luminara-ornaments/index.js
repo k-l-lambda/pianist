@@ -10,6 +10,7 @@
  */
 import { build as headphones } from './headphones.js';
 import { build as radio } from './radio.js';
+import { build as recordPrint } from './record-print.js';
 import { build as coralTree } from './coral-tree.js';
 import { build as mushroomLamp } from './mushroom-lamp.js';
 import { build as vinyl } from './vinyl.js';
@@ -19,6 +20,7 @@ import { build as metronome } from './metronome.js';
 import { build as whaleTail } from './whale-tail.js';
 
 export const ORNAMENTS_BUILT = {
+	'record-print': recordPrint,
 	'headphones': headphones, 'radio': radio, 'coral-tree': coralTree, 'mushroom-lamp': mushroomLamp, 'vinyl': vinyl,
 	'diffuser': diffuser, 'crystal-ball': crystalBall, 'metronome': metronome, 'whale-tail': whaleTail,
 };

@@ -25,6 +25,7 @@ import { clock } from './rendermode.js';
 import { clearMaterial, setClearMode } from './clearglass.js';
 import { leather } from './luminara-ornaments/common.js';
 import { ORNAMENTS_BUILT } from './luminara-ornaments/index.js';
+import { pothosTrails } from './luminara-ornaments/pothos.js';
 import { CubeToEquirectGenerator } from 'three-gpu-pathtracer/src/utils/CubeToEquirectGenerator.js';		// (not in the package's index: its src/* export)
 
 export const LUMINARA = {
@@ -42,7 +43,9 @@ const R = LUMINARA.radius, BAY = 2 * Math.PI / LUMINARA.bays;
 // flat panel; a window goes through)
 const OPENINGS = {
 	window: { shape: 'circle', a: 1.66, yc: 1.95, depth: 0.6 },		// (as big as its old rolled frame's outer edge: from just above the skirting almost to the cornice, almost to the pilasters; deep: the wall's thickness)
-	shelves: { shape: 'rect', a: 0.86, y0: 0.32, y1: 3.3, rc: 0.576, rcBottom: 0.04, depth: 0.7, shelves: 2, cab: 1.02, gap: [ 0.516, 0.564 ], doors: 5, cove: 0.05 },		// (1.2 × the close-up's measured: 1.72 m wide, its levels 0.52 / 0.56; its top corners 0.58 (1.6 × the measured 0.36, as asked); its edge a concave cove into the wall, no moulding)		// (the levels' spacing and the cabinet's height: a camera fitted to the close-up, LM, its residuals)		// (built-in, as the close-up 22a45a68: a flat top, its corners gently rounded (~0.25-0.3 m, its left half), not an arch; a cabinet below)
+	// 22a45a68: a broad, flat crown with rounded shoulders. The two pitches follow the shorter
+	// bottom level and the tall record / headphones level; keep the top display under 0.8 m.
+	shelves: { shape: 'rect', a: 1.08, y0: 0.29, y1: 3.33, rc: 0.535, rcBottom: 0.025, depth: 0.54, shelves: 2, cab: 0.95, gap: [ 0.612, 0.684 ], doors: 5, cove: 0.055 },
 	pipes: { shape: 'arch', a: 0.62, y0: 0.5, yS: 2.3, depth: 0.32 },		// (a row of lit pipes, as an organ's)
 	clef: { shape: 'none' },		// (the clef and its staff: a light on the wall)
 	curtain: { shape: 'arch', a: 1.12, y0: 0.2, yS: 2.25, depth: 0.32 },		// (a curtain of light: a pleated curtain, lit tubes of falling lengths before it)
@@ -56,7 +59,7 @@ const OPENINGS = {
 // shelving beside it wide (its room given to the shelving); from the doors' (centred on φ 0) round
 const BAYS = [
 	[ 'door', 37.2 ], [ 'plain', 37.2 ], [ 'pipes', 37.2 ], [ 'window', 30 ],		// (window R at 108)
-	[ 'shelves', 28 ],		// (the close-up's proportions, measured off it: its shelves' width over their spacing 3.2 (726 / 228 px); the arch over the top one)
+	[ 'shelves', 28 ],
 	[ 'curtain', 14, { a: 0.65 } ], [ 'window', 30 ], [ 'clef', 18 ],		// (window M at 180)
 	[ 'shelves', 24 ],
 	[ 'window', 30 ], [ 'pipes', 37.2 ], [ 'plain', 37.2 ],		// (window L at 252: the three windows 72° apart)
@@ -117,33 +120,25 @@ const BENCH = { from: 145.5, to: 163.5, back: 6.75, depth: 0.45, height: 0.44 };
 const RUGS = [ [ 0, 0, 2.42 ], [ 251, 5.0, 1.5 ], [ 106, 5.6, 0.85 ] ];
 // on the sideboard: [ node, x along it (fraction of its half length), turn (deg) ]
 const ON_SIDEBOARD = [ [ 'table-lamp', 0.74, 0 ], [ 'ceramic-vase', - 0.66, 0 ], [ 'gold-disc', 0.2, - 12 ], [ 'candles', - 0.22, 0 ] ];		// (the lamp clear of the clef, on the left)
-// in the shelving, as the close-ups: per surface (_shelving's, left to right: the cabinet's top in each column, then
-// each column's shelves, bottom up): ornaments [ node, x in it (-1..1), turn ]. Every ornament model once in the room
-// (here, the sideboard, the tables: _build warns of a second use and leaves it out)
-// how far each shelving's ornaments stray from an even layout (1: as drawn, 0: even)
-const SHELVING_JITTER = { 1: 0.25, 2: 0.25 };
+// The left and right halves of 22a45a68. From the counter up: [ node, x in half widths,
+// yaw in degrees, depth from the back in metres ]. Bring the upper objects towards the lip
+// so their feet read from below; leave space behind the leaning pictures.
 const SHELVING = {
-	// per level, the cabinet's top first, then the shelves bottom up: [ node, turn (deg) ], left to right, spread
-	// evenly across the level. As the close-up 22a45a68: its left half shelving 1, its right half shelving 2 (the
-	// models we have for what it shows; the rest of the old shelves' ornaments left out: three levels, not four)
-	1: [		// (shelving 1, by window L)
-		[ [ 'books-grey', 0 ], [ 'hourglass', 0 ], [ 'loop-sculpture', 0 ], [ 'gold-star', 0 ] ],
-		[ [ 'astronaut', 20 ], [ 'crystal-note', 0 ], [ 'books-gold', 0 ], [ 'armillary', 0 ] ],
-		[ [ 'carousel', 0 ], [ 'picture', 0 ], [ 'cloche', 0 ], [ 'pothos', 0 ] ],
+	1: [
+		[ [ 'books-grey', - 0.694, 0, 0.32 ], [ 'hourglass', - 0.14, 0, 0.315 ], [ 'loop-sculpture', 0.36, - 8, 0.31 ], [ 'gold-star', 0.76, 0, 0.32 ] ],
+		[ [ 'astronaut', - 0.56, - 59, 0.305 ], [ 'crystal-note', - 0.07, - 8, 0.325 ], [ 'books-gold', 0.35, 0, 0.33 ], [ 'armillary', 0.77, - 6, 0.315 ] ],
+		[ [ 'carousel', - 0.49, 0, 0.3 ], [ 'picture', - 0.005, - 3, 0.19 ], [ 'cloche', 0.445, 0, 0.33 ], [ 'pothos', 0.776, 0, 0.27 ] ],
 	],
-	2: [		// (shelving 2, by window R)
-		[ [ 'radio', 0 ], [ 'coral-tree', 0 ], [ 'mushroom-lamp', 0 ] ],
-		[ [ 'vinyl', 8 ], [ 'headphones', - 32 ], [ 'diffuser', 0 ], [ 'crystal-ball', 0 ] ],
-		[ [ 'roses', 0 ], [ 'metronome', 0 ], [ 'whale-tail', 20 ] ],
+	2: [
+		[ [ 'radio', - 0.46, 0, 0.28 ], [ 'coral-tree', 0.11, 0, 0.31 ], [ 'mushroom-lamp', 0.665, 0, 0.295 ] ],
+		[ [ 'vinyl', - 0.56, 8, 0.3 ], [ 'headphones', 0.005, - 32, 0.29 ], [ 'diffuser', 0.39, 0, 0.32 ], [ 'crystal-ball', 0.7, 0, 0.36 ] ],
+		[ [ 'roses', - 0.7, 0, 0.27 ], [ 'record-print', - 0.235, 0, 0.175 ], [ 'metronome', 0.145, - 6, 0.34 ], [ 'whale-tail', 0.61, 15, 0.345 ] ],
 	],
 };
-// the shelves' ornaments' sizes over the pack's (tools/luminara-asset.mjs SIZE), as the close-ups': the tall ones
-// about two thirds of their shelf's height, the broad flat ones smaller than packed (the globe, the jewellery box,
-// the loop sculpture, the coral's base, the whale tail and the roses were as wide as half a shelf). Default 1.15
-const ORNAMENT_SCALE = { 'brass-globe': 0.85, 'jewelry-box': 0.8, 'loop-sculpture': 0.85, 'coral-tree': 0.9, 'whale-tail': 0.9, 'roses': 0.95, 'crystal-gem': 1.0, 'olive-vase': 1.0 };
-// the ornaments built in code (src/luminara-ornaments, at the close-up's real sizes) scaled as the shelving is (1.2 × the
-// close-up's): each ratio measured at the fitted camera, the close-up's height (px) over ours (2026-12-01)
-const PROC_SCALE = { 'radio': 1.13, 'vinyl': 1.12, 'headphones': 1.27, 'metronome': 1.45, 'whale-tail': 1.3, 'coral-tree': 1.19, 'mushroom-lamp': 1.15, 'diffuser': 1.14, 'crystal-ball': 1.14 };
+// Scale packed and procedural ornaments separately: match the picture's silhouettes against
+// the new board pitches, e.g. the record and headphones ~0.52 m in a 0.628 m opening.
+const ORNAMENT_SCALE = { 'loop-sculpture': 1.3, 'astronaut': 1.98, 'crystal-note': 1.68, 'armillary': 1.26, 'cloche': 1.21, 'pothos': 1.22, 'roses': 1.25 };
+const PROC_SCALE = { 'radio': 1.32, 'vinyl': 1.43, 'headphones': 1.4, 'metronome': 1.45, 'whale-tail': 1.31, 'coral-tree': 1.4, 'mushroom-lamp': 1.3, 'diffuser': 1.28, 'crystal-ball': 1.35 };
 // TRELLIS ornaments with their contact shadow baked in as a plate at the foot: the bottom fraction of their height
 // that is the plate (dropBasePlate)
 const BASE_PLATE = { 'whale-tail': 0.03, 'olive-vase': 0.055 };
@@ -799,14 +794,21 @@ function framedPicture( tex, w, h, lean = 0 ) {
 
 	const t = tex.clone();
 	t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set( 1, - 1 ); t.offset.set( 0, 1 ); t.needsUpdate = true;		// (glTF images not flipped)
-	const g = new THREE.Group(), mat = 0.06 * Math.min( w, h ), fr = 0.018 * Math.max( 1, w );
+	const g = new THREE.Group(), mat = 0.06 * Math.min( w, h ), fr = lean ? 0.009 : 0.018 * Math.max( 1, w );
+	if ( lean ) {
+
+		// Centre-crop the landscape source inside the small standing portrait frame.
+		const span = ( w - 2 * mat ) / ( h - 2 * mat ) * t.image.height / t.image.width;
+		t.repeat.x = span; t.offset.x = ( 1 - span ) / 2;
+
+	}
 	const brass = new THREE.MeshPhysicalMaterial( { color: '#d6a95c', metalness: 1, roughness: 0.3 } );
 	const pic = new THREE.Mesh( new THREE.PlaneGeometry( w - 2 * mat, h - 2 * mat ).translate( 0, 0, 0.012 ), new THREE.MeshPhysicalMaterial( { map: t, roughness: 0.6 } ) );
 	const card = new THREE.Mesh( new THREE.BoxGeometry( w, h, 0.01 ).translate( 0, 0, 0.006 ), new THREE.MeshPhysicalMaterial( { color: '#f2ece2', roughness: 0.9 } ) );
 	g.add( pic, card );
 	for ( const [ x, y, sw, sh ] of [ [ 0, h / 2, w + 2 * fr, fr ], [ 0, - h / 2, w + 2 * fr, fr ], [ w / 2, 0, fr, h ], [ - w / 2, 0, fr, h ] ] ) g.add( new THREE.Mesh( new THREE.BoxGeometry( sw, sh, 0.025 ).translate( x, y, 0.0125 ), brass ) );
 	g.traverse( o => { if ( o.isMesh ) o.castShadow = o.receiveShadow = true; } );
-	if ( lean ) { g.position.y = h / 2 + fr; g.position.z = - 0.04; g.rotation.x = - lean; const out = new THREE.Group(); out.add( g ); return out; }
+	if ( lean ) { g.position.y = ( h + fr ) / 2 * Math.cos( lean ); g.rotation.x = - lean; const out = new THREE.Group(); out.add( g ); return out; }
 	return g;
 
 }
@@ -895,6 +897,28 @@ function reclassBelow( o, frac, from, to ) {
 	m.matrixAutoUpdate = src.matrixAutoUpdate; m.position.copy( src.position ); m.quaternion.copy( src.quaternion ); m.scale.copy( src.scale ); m.matrix.copy( src.matrix );
 	m.name = src.name + '-' + to;
 	src.parent.add( m );
+
+}
+
+/** The packed hourglass has a 63 mm void under its lid. Turn both bulbs in one continuous
+ * piece with a pinched waist, seated inside the same stepped brass collar at either end. */
+function hourglass() {
+
+	const group = new THREE.Group(), height = 0.4368;
+	const turn = points => new THREE.LatheGeometry( points.map( ( [ r, y ] ) => new THREE.Vector2( r, y ) ), 64 );
+	const brass = phys( { color: '#dfb875', metalness: 1, roughness: 0.23 } );
+	const base = turn( [ [ 0, 0 ], [ 0.101, 0 ], [ 0.105, 0.003 ], [ 0.105, 0.021 ], [ 0.103, 0.024 ],
+		[ 0.089, 0.024 ], [ 0.086, 0.026 ], [ 0.086, 0.04 ], [ 0.084, 0.043 ], [ 0, 0.043 ] ] );
+	const lid = new THREE.Mesh( base, brass );
+	lid.rotation.x = Math.PI; lid.position.y = height;
+	group.add( new THREE.Mesh( base, brass ), lid );
+	const lower = [ [ 0, 0.04 ], [ 0.078, 0.04 ], [ 0.079, 0.081 ], [ 0.078, 0.109 ], [ 0.075, 0.126 ],
+		[ 0.068, 0.141 ], [ 0.053, 0.16 ], [ 0.019, 0.193 ], [ 0.01, 0.205 ], [ 0.007, 0.213 ] ];
+	const glass = turn( [ ...lower, ...lower.slice().reverse().map( ( [ r, y ] ) => [ r, height - y ] ) ] );
+	group.add( new THREE.Mesh( glass, clearMaterial( { thickness: 0.008, haze: 0.045 } ) ) );
+	const sand = turn( [ [ 0, 0.042 ], [ 0.074, 0.042 ], [ 0.074, 0.099 ], [ 0.063, 0.101 ], [ 0.009, 0.127 ], [ 0, 0.129 ] ] );
+	group.add( new THREE.Mesh( sand, phys( { color: '#eee3d2', roughness: 0.94 } ) ) );
+	return group;
 
 }
 
@@ -1059,7 +1083,7 @@ function carouselBox( horse ) {
 
 			const a = i / N * 2 * Math.PI + Math.PI / 4, holder = new THREE.Group();
 			const h = h0.clone();
-			h.position.set( - centre.x, - box.min.y, - centre.z );		// (its feet's middle on the pole, its hooves at 0)
+			h.position.sub( new THREE.Vector3( centre.x, box.min.y, centre.z ) );		// preserve the pack's quantisation offset, hooves at 0
 			const turnH = new THREE.Group(); turnH.rotation.y = facing; turnH.add( h );
 			const sized = new THREE.Group(); sized.scale.setScalar( k ); sized.add( turnH );
 			holder.add( sized );
@@ -1732,7 +1756,8 @@ export class Luminara {
 			return;
 
 		}
-		const c = centreOf( o ), th = anglesFor( c, hw, H );
+		// The long highlight on the curved reveals shows every facet at shelf distance.
+		const c = centreOf( o ), th = anglesFor( c, hw, H, kind === 'shelves' ? 256 : 112 );
 		const rect = ( dx, dy ) => Math.min( Math.abs( dx ) > 1e-9 ? hw / Math.abs( dx ) : Infinity, dy > 0 ? ( H - c[ 1 ] ) / dy : dy < 0 ? c[ 1 ] / - dy : Infinity );
 		const uvOf = ( s, y ) => [ ( phiC * R + s ) / 2.5, y / 2.5 ];
 		// the panel: rings from the opening's outline out to the bay's rectangle
@@ -1849,7 +1874,7 @@ export class Luminara {
 	 */
 	_shelving( add, F, o, shape ) {
 
-		const M = { ...this.materials, wall: this.materials.shelfWall, lacquer: this.materials.shelfLacquer }, t = 0.045, d = o.depth;		// (its own wall and lacquer: denser in the bake; t: the shelves' thickness)
+		const M = { ...this.materials, wall: this.materials.shelfWall, lacquer: this.materials.shelfLacquer }, t = 0.056, d = o.depth;		// (its own wall and lacquer: denser in the bake; t: the shelves' thickness)
 		const cabTop = o.y0 + ( o.cab ?? 0.83 ), spring = o.y1 - o.rc;		// (the cabinet: as the close-ups', about a third of the niche)
 		const out = new THREE.Vector3( 0, 0, 1 ).transformDirection( F ).negate(), opening = new THREE.Vector3( 0, 0, d + 0.02 ).applyMatrix4( F );
 		const clip = new THREE.Vector4( out.x, out.y, out.z, - out.dot( opening ) );		// (a strip's light only inside its niche)
@@ -1879,7 +1904,7 @@ export class Luminara {
 		}
 		// the shelves: o.shelves thick boards across the whole width (into the recess at the back), evenly from the
 		// cabinet's top to the springing; under each a strip at the back of the recess, facing down and back
-		const board = ( x0, x1, y, z0, z1, th = t, r = 0.012 ) => add( new RoundedBoxGeometry( x1 - x0, th, z1 - z0, 3, r ).translate( ( x0 + x1 ) / 2, y - th / 2, ( z0 + z1 ) / 2 ).applyMatrix4( F ), M.lacquer );
+		const board = ( x0, x1, y, z0, z1, th = t, r = 0.005 ) => add( new RoundedBoxGeometry( x1 - x0, th, z1 - z0, 3, r ).translate( ( x0 + x1 ) / 2, y - th / 2, ( z0 + z1 ) / 2 ).applyMatrix4( F ), M.lacquer );
 		const facing = new THREE.Vector3( 0, - 0.85, - 0.53 ).normalize();
 		const strip = ( x0, x1, y ) => {
 
@@ -1889,17 +1914,19 @@ export class Luminara {
 			segment( new THREE.Vector3( x0, yy - 0.004, 0.15 ), new THREE.Vector3( x1, yy - 0.004, 0.15 ), facing, 'shelf' );		// (and its wash: as from 0.15 m out, a diffused strip's spread; from the back alone its light fell off within a hand's width)
 
 		};
-		const n = o.shelves ?? 3, x0 = - o.a + 0.004, x1 = o.a - 0.004, ys = [];		// (o.gap: each level's height, bottom up; else even to the springing)
+		const n = o.shelves ?? 3, x0 = - o.a, x1 = o.a, ys = [];		// (o.gap: each level's height, bottom up; else even to the springing)
 		for ( let k = 0, y = cabTop; k < n; ++ k ) ys.push( y += Array.isArray( o.gap ) ? o.gap[ k ] : o.gap ?? ( spring - cabTop ) / n );
-		for ( const y of ys ) { board( x0, x1, y, 0, d - 0.03 ); strip( x0 + 0.03, x1 - 0.03, y - t ); }
-		// the cabinet: its body, a counter overhanging a little, flat doors with fine gaps (pushed to open: no pulls)
-		const cw = 2 * o.a - 0.008, ch = cabTop - o.y0 - 0.035, doors = o.doors ?? Math.max( 3, Math.round( cw / 0.3 ) );		// (the close-up's: five across)
-		add( new THREE.BoxGeometry( cw, ch, d - 0.05 ).translate( 0, o.y0 + ch / 2, ( d - 0.05 ) / 2 ).applyMatrix4( F ), M.lacquer );
-		board( - o.a + 0.004, o.a - 0.004, cabTop, 0, d - 0.005, 0.035, 0.01 );
+		for ( const y of ys ) { board( x0, x1, y, 0.001, d - 0.022 ); strip( x0 + 0.03, x1 - 0.03, y - t ); }
+		// Recessed toe, fine gaps around five flush doors and a slim overhanging counter.
+		const cw = 2 * o.a - 0.008, toe = 0.047, counter = 0.044, ch = cabTop - o.y0 - counter - toe;
+		const doors = o.doors ?? Math.max( 3, Math.round( cw / 0.3 ) );
+		board( x0 + 0.035, x1 - 0.035, o.y0 + toe, 0.001, d - 0.09, toe );
+		board( x0, x1, cabTop - counter, 0.001, d - 0.046, ch );
+		board( x0, x1, cabTop, 0.001, d - 0.005, counter );
 		for ( let i = 0; i < doors; ++ i ) {
 
 			const x = ( i - ( doors - 1 ) / 2 ) * cw / doors;
-			add( new RoundedBoxGeometry( cw / doors - 0.005, ch - 0.012, 0.02, 2, 0.004 ).translate( x, o.y0 + ch / 2 + 0.002, d - 0.05 + 0.01 ).applyMatrix4( F ), M.lacquer );
+			add( new RoundedBoxGeometry( cw / doors - 0.004, ch - 0.008, 0.026, 2, 0.003 ).translate( x, o.y0 + toe + ch / 2, d - 0.033 ).applyMatrix4( F ), M.lacquer );
 
 		}
 		const hw = o.a - 0.06;
@@ -2643,7 +2670,7 @@ export class Luminara {
 		this.packSegments = [];		// (line lights in the pack's things: the sideboard's strip; baked only)
 		// the ornaments built in code (src/luminara-ornaments: once each, their size measured), the shelves' light on them
 		const proc = {};
-		for ( const [ name, build ] of Object.entries( ORNAMENTS_BUILT ) ) {
+		for ( const [ name, build ] of Object.entries( { ...ORNAMENTS_BUILT, hourglass } ) ) {
 
 			let g = null;
 			try { g = build(); } catch ( e ) { console.warn( `Luminara: ornament ${ name }: ${ e.message }` ); }
@@ -2687,13 +2714,16 @@ export class Luminara {
 				return;
 
 			}
-			const built = { 'gold-disc': () => goldRecord( this.segUPack ), 'vinyl': () => goldRecord( this.segUPack, true ), 'picture': () => mapOf( 'painting-3' ) && framedPicture( mapOf( 'painting-3' ), 0.34, 0.26, 0.1 ),
+			const built = { 'gold-disc': () => goldRecord( this.segUPack ), 'vinyl': () => goldRecord( this.segUPack, true ), 'picture': () => framedPicture( mapOf( 'sky-day' ) ?? mapOf( 'painting-3' ), 0.46, 0.504, 0.18 ),
 				'books-grey': () => bookRow( this.segUPack, BOOK_ROWS[ 'books-grey' ] ), 'books-gold': () => bookRow( this.segUPack, BOOK_ROWS[ 'books-gold' ] ),
 				// the carousel music box: built here round the pack's horse (its looks finished), turning (beforeRender)
 				'carousel': () => {
 					const h = nodes[ 'carousel-horse' ]?.clone();
 					h?.traverse( c => { if ( c.isMesh ) c.material = finish( c.material ); } );
-					return ( this.carousel = carouselBox( h ) );
+					this.carousel = carouselBox( h );
+					this.carousel.scale.setScalar( 1.42 );
+					this.carousel.position.y = 0.003 * this.carousel.scale.y;		// 11 mm ball feet centred 8 mm above the origin
+					return this.carousel;
 				} }[ name ];
 			if ( ! nodes[ name ] && ! built ) return;
 			const holder = new THREE.Group();
@@ -2703,12 +2733,27 @@ export class Luminara {
 			if ( built ) {		// (ours: the records, a picture)
 
 				const g = name === 'picture' || name === 'carousel' ? built() : ( ( record ??= {} )[ name ] ??= built() ).clone();		// (the carousel: itself, not a clone: it turns)
+				if ( g && BOOK_ROWS[ name ] ) g.scale.set( name === 'books-grey' ? 1.37 : 1.24, 1.62, 1.4 );
 				if ( g ) { g.name = name; holder.add( g ); pack.add( holder ); }
 				return;
 
 			}
 			const o = nodes[ name ].clone();
-			if ( ORNAMENTS.has( name ) && ! /^books/.test( name ) ) o.scale.multiplyScalar( ORNAMENT_SCALE[ name ] ?? 1.15 );		// (as the close-ups': ORNAMENT_SCALE)
+			if ( ORNAMENTS.has( name ) && ! /^books/.test( name ) ) {
+
+				// Quantisation put the mesh origin at its centre. Scale its offset too, about the foot.
+				const scale = ORNAMENT_SCALE[ name ] ?? 1.15;
+				o.position.multiplyScalar( scale ); o.scale.multiplyScalar( scale );
+
+			}
+			if ( name === 'crystal-note' ) {
+
+				// The packed plinth ends at 40.7 mm and the note begins at 45.3 mm. The smaller
+				// crystal step under the head (22a45a68) bridges both, from 31 to 57 mm.
+				const seat = new RoundedBoxGeometry( 0.14, 0.026, 0.112, 2, 0.003 );
+				holder.add( new THREE.Mesh( seat.translate( - 0.057, 0.044, 0 ), clear( true ) ) );
+
+			}
 			if ( BASE_PLATE[ name ] ) dropBasePlate( o, BASE_PLATE[ name ] );
 			if ( POT_BELOW[ name ] ) reclassBelow( o, ...POT_BELOW[ name ] );
 			o.traverse( c => { if ( c.isMesh ) { c.material = finish( c.material ); c.castShadow = ! c.material.transparent && ! c.material.userData.clear; c.receiveShadow = true; } } );		// (glass: no shadow)
@@ -2775,34 +2820,22 @@ export class Luminara {
 		// the shelving's ornaments, each on its shelf
 		for ( const n of this.nichePoints.filter( n => n.kind === 'shelves' ) ) ( SHELVING[ n.deg > 180 ? 1 : 2 ] ).forEach( ( items, k ) => {
 
-			const f = SHELVING_JITTER[ n.deg > 180 ? 1 : 2 ];		// (how far from the even layout)
+			const [ y ] = n.surfaces[ k ];
+			for ( const [ item, x, yaw, depth ] of items ) {
 
-			if ( ! n.surfaces[ k ] ) return;
-			const [ y, cx, half ] = n.surfaces[ k ];		// (each shelving its own ornaments)
-			// (left to right in their order, but not on a grid: the free width between them shared out at random
-			// (the gaps drawn exponentially, the ends' halves: some close together, some well apart), each a little forward or back and turned a
-			// little more; a fixed draw per shelving and level, so the room is the same every load)
-			let sd = Math.imul( n.deg * 7919 + k * 104729 + 17, 0x9E3779B1 ) >>> 0;
-			const rnd = () => { sd = sd + 0x6D2B79F5 | 0; let t = Math.imul( sd ^ sd >>> 15, 1 | sd ); t = t + Math.imul( t ^ t >>> 7, 61 | t ) ^ t; return ( ( t ^ t >>> 14 ) >>> 0 ) / 4294967296; };
-			const yaw = items.map( ( [ , tt ] ) => tt + f * ( rnd() - 0.5 ) * 44 );
-			const wide = items.map( ( [ item ], i ) => {
+				const at = new THREE.Matrix4().makeTranslation( x * n.o.a, y, depth );
+				place( item, n.F.clone().multiply( at ).multiply( turn( yaw ) ) );
+				if ( item === 'pothos' && nodes.pothos ) {
 
-				const [ sx, , sz ] = size( item ), sc = /^books/.test( item ) || proc[ item ] ? 1 : ( ORNAMENT_SCALE[ item ] ?? 1.15 ), a = yaw[ i ] * Math.PI / 180;
-				return sc * ( Math.abs( sx * Math.cos( a ) ) + Math.abs( sz * Math.sin( a ) ) );
+					const leaves = phys( { vertexColors: true, roughness: 0.55, side: THREE.DoubleSide } );
+					addSegmentGlow( leaves, this.segUPack );
+					const vines = new THREE.Mesh( pothosTrails( n.o.depth - 0.022 - depth ), leaves );
+					vines.name = 'pothos-trails'; vines.castShadow = vines.receiveShadow = true;
+					vines.applyMatrix4( n.F.clone().multiply( at ) ); pack.add( vines );
 
-			} );
-			const free = Math.max( 2 * half - 0.04 - wide.reduce( ( a, w ) => a + w, 0 ), 0 );
-			const gaps = Array.from( { length: items.length + 1 }, ( _, i ) => ( i === 0 || i === items.length ? 0.5 : 1 ) * ( 0.06 - Math.log( 1 - 0.985 * rnd() ) ) );
-			const gsum = gaps.reduce( ( a, g ) => a + g, 0 );
-			let x = cx - half + 0.02;
-			items.forEach( ( [ item ], i ) => {
+				}
 
-				x += free * gaps[ i ] / gsum + wide[ i ] / 2;
-				const z = n.o.depth * 0.45 + f * ( rnd() - 0.5 ) * 0.14, xe = cx + half * ( ( 2 * i + 1 ) / items.length - 1 );
-				place( item, n.F.clone().multiply( new THREE.Matrix4().makeTranslation( xe + f * ( x - xe ), y, z ) ).multiply( turn( yaw[ i ] ) ) );
-				x += wide[ i ] / 2;
-
-			} );
+			}
 
 		} );
 		// the curtain at the curtain of light's back (its relief: its back on z 0, its middle at x 0; as wide as the niche)
