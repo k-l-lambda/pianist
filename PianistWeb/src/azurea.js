@@ -104,17 +104,40 @@ const LAYOUT = [
 // its brightness is the photo's sky's always), clouds (thin high cloud's cover, 0..1), stars (× a night sky's),
 // airglow (the night sky's share of it)
 export const AZUREA_PRESETS = {
-	'Day': { wisps: 0, deckLights: 0.15, moonCore: 1, sunCore: 20, seaVis: 25, wind: 0.7, windDir: 90, gust: 0.25, gustScale: 50, paws: 0.8, pawWind: 5, pawCover: 1, pawScale: 30, swell: 0.15, swellDir: 90, swellPeriod: 9, outside: 'day', sun: 7.2, sunColor: '#fff4e4', sunAz: - 129, sunEl: 33, moon: false, disc: 1, glitter: 0.6, sky: 1.0, skyExposure: 1.0, skySat: 1.45, skyRayH: 1.2, skyColor: '#66bdff', skyGain: 2.7, haze: 0.1, skyHue: 0.0, clouds: 0.25, stars: 0, airglow: 0, tint: '#b9e6ff', portal: 2.0, cove: 1.8, coveColor: '#fff0d0', led: 5.0, ledColor: '#ffe1bd', bottles: 1.3, chand: 0, chandColor: '#ffd9a8', env: 0.8, exposure: 0.42, bloom: 0.06, bloomThreshold: 4.28 },
+	// The sun path just left of the piano from the lobby; cool window light across warm marble.
+	'Day': {
+		wisps: 0, deckLights: 0.15, moonCore: 1, sunCore: 20, seaVis: 25, wind: 0.7, windDir: 90, gust: 0.25, gustScale: 50,
+		paws: 0.8, pawWind: 5, pawCover: 1, pawScale: 30, swell: 0.15, swellDir: 90, swellPeriod: 9,
+		outside: 'day', sun: 8.5, sunColor: '#fff7ed', sunAz: - 118, sunEl: 28, moon: false, disc: 1, glitter: 0.065, keySpec: 0.36,
+		sky: 1, skyExposure: 1.23, skySat: 0.92, skyRayH: 1.2, skyColor: '#9bd2ff', skyGain: 2.55, haze: 0.35, skyHue: 0,
+		clouds: 0.26, stars: 0, airglow: 0, tint: '#b9e6ff', mtnVis: 80, mtnSun: 0.27,
+		portal: 3.15, cove: 2.2, coveColor: '#fff0d0', led: 5.8, ledColor: '#ffcd9d', bottles: 1.75, chand: 0, chandColor: '#ffd9a8',
+		fillColor: '#e6eeff', fill: 1.12, chandFill: 1.45, lamps: 1.48, shades: 6.3, leafGlow: 5.8, barLight: 9.5,
+		env: 0.91, tone: 'ACES', exposure: 0.32, saturation: 0.88, bloom: 0.067, bloomThreshold: 5,
+	},
 	// (the sun low over the sea, to the right of straight out: az -50)
 	'Golden hour': { wisps: 0, deckLights: 0.35, moonCore: 1, sunCore: 16, seaVis: 22, wind: 0.5, windDir: 90, gust: 0.22, gustScale: 50, paws: 0.6, pawWind: 3.5, pawCover: 1, pawScale: 22, swell: 0.12, swellDir: 90, swellPeriod: 10, outside: 'sunset', sun: 7, sunColor: '#ffaa62', sunAz: - 50, sunEl: 4.5, moon: false, disc: 1, glitter: 1, sky: 0.85, skyExposure: 1.0, skySat: 1.2, skyRayH: 8, haze: 1.6, skyHue: 0.6, clouds: 0.3, stars: 0, airglow: 0, tint: '#ffffff', portal: 1.2, cove: 2.2, coveColor: '#ffe6c4', led: 4.5, ledColor: '#ffe2bd', bottles: 2.0, chand: 0, chandColor: '#ffd9a8', env: 0.7, exposure: 0.6, bloom: 0.1, bloomThreshold: 5.1 },
 	// (the golden hour's light on a calm sea: no wind of its own, a low swell, glassy; cat's paws drifting over it,
 	// along the coast)
 	'Calm evening': { wisps: 0, deckLights: 0.35, moonCore: 1, sunCore: 16, seaVis: 22, wind: 0, windDir: 20, gust: 0, gustScale: 50, paws: 0.45, pawWind: 2.5, pawCover: 1, pawScale: 15, swell: 0.06, swellDir: 90, swellPeriod: 11, outside: 'sunset', sun: 7, sunColor: '#ffaa62', sunAz: - 50, sunEl: 4.5, moon: false, disc: 1, glitter: 1, sky: 0.85, skyExposure: 1.0, skySat: 1.2, skyRayH: 8, haze: 1.6, skyHue: 0.6, clouds: 0.3, stars: 0, airglow: 0, tint: '#ffffff', portal: 1.2, cove: 2.2, coveColor: '#ffe6c4', led: 4.5, ledColor: '#ffe2bd', bottles: 2.0, chand: 0, chandColor: '#ffd9a8', env: 0.7, exposure: 0.6, bloom: 0.1, bloomThreshold: 5.1 },
-	// (the moon low over the sea, a little right of straight out: az -75, 9 deg up; its light the main light, cool)
-	'Night': { wisps: 0.35, deckLights: 0.5, moonCore: 0.3, sunCore: 1, seaVis: 30, wind: 0.3, windDir: 90, gust: 0.12, gustScale: 40, paws: 0.35, pawWind: 3, pawCover: 1, pawScale: 40, swell: 0.08, swellDir: 90, swellPeriod: 11, outside: 'night', sun: 1.5, sunColor: '#b4c8ff', sunAz: - 75, sunEl: 9, moon: true, disc: 1, glitter: 0.02, sky: 1.0, skyExposure: 1.0, skySat: 1.0, skyRayH: 8, haze: 1.0, skyHue: 0.75, clouds: 0.12, stars: 1.6, airglow: 0.2, tint: '#ffffff', portal: 0.08, cove: 0.9, coveColor: '#ffd8a8', led: 2.4, ledColor: '#8fd2ff', bottles: 1.2, chand: 4, chandColor: '#ffcf96', keySpec: 0.05, env: 0.45, exposure: 0.6, bloom: 0.06, bloomThreshold: 9.18 },
+	// Moonlit Grand Piano by the Sea: the sky is the key, the warm fittings only accents.
+	'Night': {
+		wisps: 0.15, deckLights: 0.7, moonCore: 0.19, sunCore: 1, seaVis: 30, wind: 0.3, windDir: 90, gust: 0.12, gustScale: 40,
+		paws: 0.35, pawWind: 3, pawCover: 1, pawScale: 40, swell: 0.08, swellDir: 90, swellPeriod: 11,
+		outside: 'night', sun: 1.2, sunColor: '#a0baff', sunAz: - 76.5, sunEl: 9.2, moon: true, disc: 1, glitter: 0.046, keySpec: 0.016,
+		sky: 1, skyExposure: 1.42, skySat: 1, skyRayH: 8, haze: 0.89, skyHue: 0.5, clouds: 0.08, stars: 1.6, airglow: 0.18,
+		tint: '#ffffff', mountains: 0.36, mtnVis: 30, mtnLights: 0.38,
+		portal: 0.19, cove: 0.15, coveColor: '#ffd8a8', led: 0.45, ledColor: '#ffdeb9', bottles: 0.28, chand: 0.25, chandColor: '#ffcf96',
+		fillColor: '#a3beff', fill: 0.245, chandFill: 0.42, lamps: 0.44, shades: 1.6, leafGlow: 0.65, barLight: 1.25,
+		env: 0.4, tone: 'ACES', exposure: 0.64, bloom: 0.06, bloomThreshold: 7,
+	},
 };
-// (the procedural coast: src/azurea-mountains.js; its village lights by night)
-for ( const p of Object.values( AZUREA_PRESETS ) ) Object.assign( p, { mountains: 1, mtnSun: 0.45, mtnVis: 110, mtnLights: p.moon ? 1 : 0, ...p } );
+// Presets are applied over the current light, including during fades. Give both sunsets their
+// original warm bounce and fixture levels so neither daylight nor moonlight leaks into them.
+for ( const p of Object.values( AZUREA_PRESETS ) ) Object.assign( p, {
+	mountains: 1, mtnSun: 0.45, mtnVis: 110, mtnLights: 0, keySpec: 1,
+	fillColor: '#ffdfb6', fill: 1.3, chandFill: 2.4, lamps: 1.8, shades: 4, leafGlow: 5, barLight: 5, ...p,
+} );
 const DEFAULT_PRESET = 'Day';
 
 // ---- geometry ----
@@ -383,6 +406,7 @@ function backdropMaterial( ocean, sky ) {
 		// (src/sky.js) is the air's own colour: its exposure and saturation are its own, and a sea tint no longer
 		// multiplies it)
 		uPhotoTint: { value: new THREE.Color( '#ffffff' ) }, uPhotoGain: { value: 1 }, ...ocean.uniforms, ...sky.uniforms,
+		uSeaFacet: { value: ocean.uniforms.uSeaFacet.value },		// shot noise of the visible sun path, independent of the wave spectrum
 		// (the photo's land matte: tools/azurea-sky-matte.py; black until loaded: all sky)
 		uMatte: { value: Object.assign( new THREE.DataTexture( new Uint8Array( [ 0, 0, 0, 255 ] ), 1, 1 ), { needsUpdate: true } ) } };		// (per metre: red first, the O-H overtones; the sea's surface: src/ocean.js)
 	m.onBeforeCompile = sh => {
@@ -767,14 +791,14 @@ export class Azurea {
 		this.sky = new Sky();
 		const M = this.materials = {
 			// the floor: pale marble, mirror-polished (its marble from the pack; its reflection a planar one)
-			floor: phys( { color: '#f4f2ed', roughness: 0.075, clearcoat: 1, clearcoatRoughness: 0.055, specularIntensity: 1 } ),
-			marble: phys( { color: '#f8f8f6', roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 } ),
+			floor: phys( { color: '#d4ddee', roughness: 0.085, ior: 1.68, clearcoat: 0.95, clearcoatRoughness: 0.078 } ),
+			marble: phys( { color: '#fff5ec', roughness: 0.21, clearcoat: 0.7, clearcoatRoughness: 0.105 } ),
 			plaster: phys( { color: '#f2f5f7', roughness: 0.92 } ),
-			ceiling: phys( { color: '#eaf5fb', roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.06, specularIntensity: 1 } ),
+			ceiling: phys( { color: '#d0deea', roughness: 0.24, clearcoat: 0.6, clearcoatRoughness: 0.09, specularIntensity: 1 } ),
 			lacquer: phys( { color: '#f1f4f6', roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1 } ),
 			plinth: phys( { color: '#d9e5ec', roughness: 0.3, clearcoat: 0.6 } ),
-			chrome: phys( { color: '#e8ebee', metalness: 1, roughness: 0.12 } ),
-			mullion: phys( { color: '#dce7eb', metalness: 0.25, roughness: 0.26 } ),
+			chrome: phys( { color: '#ccd4de', metalness: 1, roughness: 0.16 } ),
+			mullion: phys( { color: '#96a4b3', metalness: 0.48, roughness: 0.24 } ),
 			// the deck's ground lights' lenses (frosted, warm; their glow per preset: deckLights)
 			deckLamp: new THREE.MeshStandardMaterial( { color: '#000000', roughness: 0.4, emissive: new THREE.Color( DECK_LAMP.color ), emissiveIntensity: 2, polygonOffset: true, polygonOffsetFactor: - 2, polygonOffsetUnits: - 2 } ),
 			leafGlow: new THREE.MeshStandardMaterial( { color: '#fff4df', roughness: .25, emissive: '#ffe8c6', emissiveIntensity: 5, side: THREE.DoubleSide } ),
@@ -806,14 +830,14 @@ export class Azurea {
 			// only its tiles, grey; the depth's colour is the path tracer's volume)
 			water: phys( { color: '#178fa6', roughness: 0.03, metalness: 0, ior: 1.33 } ),		// (its normals the simulated surface's, its colour the floor seen through it: build, water.js)
 			waterPT: phys( { color: '#ffffff', roughness: 0.02, metalness: 0, ior: 1.33, transmission: 1, thickness: 1.2, attenuationColor: new THREE.Color( '#3cbfd2' ), attenuationDistance: 1.1 } ),		// (its normal map: the simulated surface's, snapshot: setMode)
-			rug: phys( { color: '#dbe8ef', roughness: 1, sheen: 1, sheenColor: new THREE.Color( '#ffffff' ), sheenRoughness: 0.6 } ),
-			rugBorder: phys( { color: '#7f9bb2', roughness: 1, sheen: 1, sheenColor: new THREE.Color( '#d8e8f4' ), sheenRoughness: 0.6 } ),
+			rug: phys( { color: '#bbd2e6', roughness: 1, sheen: 0.62, sheenColor: new THREE.Color( '#ffffff' ), sheenRoughness: 0.6 } ),
+			rugBorder: phys( { color: '#7894a9', roughness: 1, sheen: 1, sheenColor: new THREE.Color( '#d8e8f4' ), sheenRoughness: 0.6 } ),
 			lampShade: phys( { color: '#fbf4e8', roughness: 0.9, emissive: new THREE.Color( '#ffd9ae' ), emissiveIntensity: 4.0, side: THREE.DoubleSide } ),
 			// outside: the dome (a gradient) and the backdrop (the sea's photo, the pack's)
 			backdrop: backdropMaterial( this.ocean, this.sky ),		// (its inner face turned to the room already; the photo by direction, the disc, the glitter)
 			// the pack's looks (tools/azurea-asset.mjs MAT; TRELLIS's mixed winding: two-sided)
-			boucle: phys( { color: '#f3f1ec', roughness: 1, sheen: 1, sheenColor: new THREE.Color( '#ffffff' ), sheenRoughness: 0.8, side: THREE.DoubleSide } ),
-			velvetBlue: phys( { color: '#a8cce1', roughness: 0.85, sheen: 1, sheenColor: new THREE.Color( '#eaf7ff' ), sheenRoughness: 0.4, side: THREE.DoubleSide } ),
+			boucle: phys( { color: '#fffaff', roughness: 1, sheen: 0.44, sheenColor: new THREE.Color( '#ffffff' ), sheenRoughness: 0.8, side: THREE.DoubleSide } ),
+			velvetBlue: phys( { color: '#accbdf', roughness: 0.85, sheen: 0.5, sheenColor: new THREE.Color( '#eaf7ff' ), sheenRoughness: 0.4, side: THREE.DoubleSide } ),
 			leather: phys( { color: '#f2f0eb', roughness: 0.45, clearcoat: 0.3, clearcoatRoughness: 0.4, side: THREE.DoubleSide } ),
 			ceramic: phys( { color: '#f5f5f3', roughness: 0.45, clearcoat: 0.4, side: THREE.DoubleSide } ),
 			leaf: phys( { color: '#ffffff', vertexColors: true, roughness: 0.6, sheen: 0.3, side: THREE.DoubleSide } ),
@@ -840,7 +864,6 @@ export class Azurea {
 		M.boucle.normalScale.set( .18, .18 );
 		const rug = rugTextures();
 		for ( const m of [ M.rug, M.rugBorder ] ) { m.map = rug.color; m.normalMap = rug.normal; m.normalScale.set( .25, .25 ); m.roughnessMap = rug.roughness; }
-		M.rug.color.set( '#e0e9ef' ); M.rugBorder.color.set( '#7894a9' );
 		// the PT water's bottom and sides: no normal map, and ior 1 (the water touching the tiles: no interface there.
 		// With an air gap's 1.33 the rays a ripple sent steeply sideways met the bottom past the critical angle, were
 		// trapped between it and the surface until the traversals ran out: the pool's far part in black patches)
@@ -1604,11 +1627,15 @@ export class Azurea {
 		this.portal.intensity = L.portal * L.sky;
 		this.portal.visible = L.portal > 0 && this.mode !== 'pathtrace';
 		M.cove.emissive.set( L.coveColor ); M.cove.emissiveIntensity = L.cove;
-		// Keep the raster/PT fixture balance stable: updateLights() can run after setMode().
-		M.led.emissive.set( L.ledColor ); M.led.emissiveIntensity = L.led * ( this.mode === 'pathtrace' ? 0.35 : 1 );
-		M.barLight.emissiveIntensity = this.mode === 'pathtrace' ? 1.2 : 5.0;
+		// Expose the luminous surfaces and the light they cast together. Keep the PT reductions
+		// for the bar and ceiling where the path tracer also sees the fixtures' own bounce.
+		const pt = this.mode === 'pathtrace';
+		M.led.emissive.set( L.ledColor ); M.led.emissiveIntensity = L.led * ( pt ? 0.35 : 1 );
+		M.barLight.emissiveIntensity = L.barLight * ( pt ? 0.24 : 1 );
+		M.leafGlow.emissiveIntensity = L.leafGlow;
+		M.lampShade.emissiveIntensity = L.shades;
 		M.bottles.emissiveIntensity = L.bottles;
-		this.coveFill.intensity = this.mode === 'pathtrace' ? .3 : 1.3;
+		this.coveFill.color.set( L.fillColor ); this.coveFill.intensity = L.fill * ( pt ? 0.23 : 1 );
 		for ( const l of this.shelfFills ) l.intensity = ( L.bottles ?? 1.3 ) * .16;
 		this.keySpec.value = L.keySpec ?? 1; this.keySpecGlass.value = L.keySpecGlass ?? 0;
 		// (the pool's mirror of the moon: its environment (the captured sky) already holds the drawn disc at its own
@@ -1618,8 +1645,8 @@ export class Azurea {
 		for ( const l of this.deckLights ) { l.intensity = L.deckLights ?? 0; l.visible = l.intensity > 0; }
 		M.deckLamp.emissiveIntensity = 8 * ( L.deckLights ?? 0 );
 		this.chandLight.color.set( L.chandColor ?? '#ffcf96' ); this.chandLight.intensity = L.chand ?? 0; this.chandLight.visible = ( L.chand ?? 0 ) > 0;
-		this.chandFill.intensity = this.mode === 'pathtrace' ? 0.35 : ( L.outside === 'day' ? 1.5 : 2.4 ); this.chandFill.visible = this.chandFill.intensity > 0;
-		for ( const l of this.lampLights ) { l.intensity = ( L.outside === 'day' ? 1.0 : 1.8 ) * ( this.mode === 'pathtrace' ? 0.5 : 1 ); l.visible = l.intensity > 0; }
+		this.chandFill.intensity = pt ? Math.min( 0.35, L.chandFill ) : L.chandFill; this.chandFill.visible = this.chandFill.intensity > 0;
+		for ( const l of this.lampLights ) { l.intensity = L.lamps * ( pt ? 0.5 : 1 ); l.visible = l.intensity > 0; }
 		// the outside: its photo (the hour's), the disc and its path in the key light's direction
 		const sea = this.seas?.[ L.outside ] ?? this.seas?.day;
 		if ( sea && M.backdrop.map !== sea ) { M.backdrop.map = sea; M.backdrop.needsUpdate = true; }
@@ -1638,6 +1665,9 @@ export class Azurea {
 			U.uSeaVis.value = L.seaVis ?? 25;
 			U.uMtn.value = L.mountains ?? 1; U.uMtnSun.value = L.mtnSun ?? 0.45; U.uMtnVis.value = L.mtnVis ?? 110; U.uMtnLights.value = L.mtnLights ?? ( L.moon ? 1 : 0 ); this.sky.uniforms.uSunCore.value = L.moon ? 1 : ( L.sunCore ?? 1 ); this.sky.uniforms.uMoonCore.value = L.moon ? ( L.moonCore ?? 1 ) : 1;
 			this.ocean.set( this._seaState() );
+			// At midday, many small glints merge into a silver band rather than isolated white dots.
+			// Change the sampled facet area (m²), not the mean reflected energy or wave motion.
+			U.uSeaFacet.value = L.outside === 'day' ? 0.000002 : this.ocean.uniforms.uSeaFacet.value;
 			this.ocean.setGust( L.gust ?? 0, L.gustScale ?? 50 );		// (the gusts: no new spectrum, a uniform)
 			// (the cat's paws: their spectra only when their wind changes, stepped as the sea's)
 			this.ocean.setPaws( { paws: L.paws ?? 0, wind: Math.round( ( L.pawWind ?? 4 ) * 10 ) / 10, cover: L.pawCover ?? 0.4, scale: L.pawScale ?? 20 } );
@@ -2099,7 +2129,7 @@ export class Azurea {
 			try {
 
 				const { normal: nm, roughness } = marbleNormalMap( marble );
-				M.floor.roughness = 0.075; M.floor.roughnessMap = roughness;
+				M.floor.roughnessMap = roughness;
 				M.floor.normalMap = nm; M.floor.normalScale.set( 0.28, 0.28 );
 				M.floor.clearcoatNormalMap = nm; M.floor.clearcoatNormalScale.set( 0.2, 0.2 );
 				M.floor.needsUpdate = true;
