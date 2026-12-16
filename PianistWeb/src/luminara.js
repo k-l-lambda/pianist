@@ -161,12 +161,13 @@ const BOOK_ROWS = {
 // than its frontal fill (the other hours retain the close-up fit from tools/luminara-shelf-fit.mjs).
 export const LUMINARA_PRESETS = {
 	'Afternoon': {
-		outside: 'day', sky: 1.25, skyHdr: 2.5, skySat: 1.5, sunCore: 1, sun: 4, sunColor: '#ffdfc2', sunAz: 111, sunEl: 20,
-		moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.55,
-		shelf: 1.15, shelfBand: 0.5, arch: 0.47, shelfFill: 5.3, shelfColor: '#ff8a41',
-		cove: 1.1, coveColor: '#ffc8ac', dome: 24, downColor: '#fff6f4', sconce: 3.9, sconceColor: '#ffc697', niche: 1, nicheColor: '#ffe4c2',
-		led: 8.5, ledWall: 3.5, ledFloor: 4.8, ledColor: '#ffad70', top: 0, topColor: '#fff0dc', topAngle: 15,
-		env: 1.1, exposure: 0.55, tone: 'ACES', saturation: 1, bloom: 0.13, bloomThreshold: 3.5,
+		// The plaster warms each bounce. Keep the broad sources near white and the shelf accents gold.
+		outside: 'day', sky: 1.25, skyHdr: 2.5, skySat: 1.5, sunCore: 1, sun: 4, sunColor: '#fff1db', sunAz: 111, sunEl: 20,
+		moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.6,
+		shelf: 1.15, shelfBand: 0.5, arch: 0.47, shelfFill: 5.3, shelfColor: '#ffac61',
+		cove: 1.1, coveColor: '#fff4e2', dome: 24, downColor: '#fffaf3', sconce: 3.9, sconceColor: '#ffe0ad', niche: 1, nicheColor: '#ffe4c2',
+		led: 8.5, ledWall: 3.5, ledFloor: 4.8, ledColor: '#ffe7c2', top: 0, topColor: '#fff0dc', topAngle: 15,
+		env: 1.1, exposure: 0.55, tone: 'ACES', saturation: 1, bloom: 0.105, bloomThreshold: 3.7,
 	},
 	'Golden hour': { skyHdr: 3.56, skySat: 1, sunCore: 10, sun: 16, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.743, shelfBand: 0.5, arch: 0.47, shelfFill: 11.275, shelfColor: '#ff8f40', outside: 'sunset', sky: 1.6, cove: 1.5, coveColor: '#ffdcb0', dome: 100, downColor: '#ffe2c2', sconce: 4.6, sconceColor: '#ffe4c4', niche: 1.1, nicheColor: '#ffd6a8', led: 13, ledWall: 3, ledFloor: 1.2, ledColor: '#ffdcb2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.7, exposure: 0.58, tone: 'ACES', saturation: 1.0, bloom: 0.1, bloomThreshold: 7.89 },
 	'Blue hour': { skyHdr: 4, skySat: 1, sunCore: 1, moon: 0, moonLight: 0, stars: 0, clouds: 0, baked: true, bakeInterior: 0.45, shelf: 0.81, shelfBand: 0.5, arch: 0.47, shelfFill: 12.3, shelfColor: '#ffa865', outside: 'dusk', sky: 1.5, sun: 0, sunColor: '#ffc890', sunAz: 249, sunEl: 15.5, cove: 1.1, coveColor: '#fff0e0', dome: 70, downColor: '#fff5ec', sconce: 3.3, sconceColor: '#fff3e6', niche: 0.65, nicheColor: '#ffecd6', led: 8, ledWall: 1.8, ledFloor: 0.7, ledColor: '#fff1e2', top: 0, topColor: '#fff0dc', topAngle: 15, env: 0.62, exposure: 0.6, tone: 'ACES', saturation: 1.0, bloom: 0.12, bloomThreshold: 8.16 },
