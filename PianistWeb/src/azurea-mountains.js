@@ -1,5 +1,6 @@
-// Azurea's distant coast: procedural ridges at infinity, drawn by the backdrop (src/azurea.js) over its sky and
-// mirrored by its sea. They replace the sea photos' own thin strips of land (those sat at the panorama's very ends,
+// Azurea's distant coast: a daylight atlas of cliffs and cloud banks; procedural ridges for dusk, night and
+// fallback. Both are drawn by the backdrop (src/azurea.js) over the sky and mirrored by the sea.
+// They replace the sea photos' own thin strips of land (those sat at the panorama's very ends,
 // out of the lobby's view). After the references (Footages.local/azurea): a headland to the right of the view out to
 // sea — a far pale ridge behind, green wooded hills with a steep tip in the middle distance, a low promontory with
 // white limestone cliffs at its foot in front — and, to the left, faint far islands and a few near rocks.
@@ -14,6 +15,42 @@
 // PHOTO_SKY_GLSL (uAtmosphere, uCloudsOnly), uSunE, uLightDir, uTime.
 export const MOUNTAIN_GLSL = /* glsl */`
 	uniform float uMtn, uMtnSun, uMtnVis, uMtnLights;
+	uniform sampler2D uDayHorizon;
+	uniform bool uHorizonReady;
+
+	// tools/azurea-horizon.py: premultiplied, linear, 25.6 texels per degree. Both strips
+	// have transparent gutters. Sample by ray (also the pool, sea and probe), never by screen UV.
+	bool dayHorizon() { return uClearDay > 0.5 && uAtmosphere && uHorizonReady; }
+	vec4 horizonStrip( vec3 d, float footprint, bool cloud ) {
+		float el = degrees( asin( clamp( d.y, -1.0, 1.0 ) ) );
+		float v = cloud ? 10.0 - el : 6.0 - el;
+		if ( v < 0.0 || v > 10.0 ) return vec4( 0.0 );
+		float az = degrees( atan( d.z, d.x ) );
+		// A slow drift; the shore stays fixed, and the wind never carries the texture past its ends.
+		if ( cloud ) az += 2.0 * sin( 0.012 * uTime );
+		float lod = clamp( log2( max( 1.0, degrees( footprint ) * 25.6 ) ), 0.0, 5.0 );
+		vec2 uv = vec2( ( az + 176.0 ) / 160.0, v / 20.0 + ( cloud ? 0.0 : 0.5 ) );
+		return textureLod( uDayHorizon, uv, lod );
+	}
+	vec3 coastalSky( vec3 d, float px, float blur, bool airOn ) {
+		vec3 sky = skyColor( d, px, blur, airOn );
+		if ( ! dayHorizon() || uClouds <= 0.0 || d.y > 0.175 ) return sky;
+		vec4 bank = horizonStrip( d, max( px, blur ), true );
+		float strength = smoothstep( 0.0, 0.35, uClouds );
+		// The wave slope distribution blurs the cloud bank beyond the coarsest usable atlas mip.
+		strength *= 1.0 - smoothstep( 0.018, 0.115, blur );
+		vec3 direct = vec3( 1.0, 0.99, 0.98 ) * ( 3.3 + 1.4 * max( dot( uSkyLight, d ), 0.0 ) );
+		vec3 light = direct * bank.r + vec3( 0.95, 1.25, 1.85 ) * bank.g;
+		return sky * ( 1.0 - bank.a * strength ) + light * uSkyExposure * strength;
+	}
+	vec4 dayCoast( vec3 d, float footprint, vec3 bg ) {
+		vec4 coast = horizonStrip( d, footprint, false );
+		float vis = exp( - 3.912 * 3.0 / max( uMtnVis, 0.1 ) );
+		vec3 haze = vec3( 0.51, 0.78, 1.28 );
+		vec3 light = vec3( 0.76, 0.95, 1.26 ) + uMtnSun * uSunE * 0.2;
+		vec3 land = mix( haze * coast.a, coast.rgb * light, vis ) * uSkyExposure;
+		return vec4( bg * ( 1.0 - coast.a ) + land, coast.a * uMtn );
+	}
 	float mtnN1( float x ) { float i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( azHash( vec2( i, 7.13 ) ), azHash( vec2( i + 1.0, 7.13 ) ), f ); }
 	// (ridged fbm, ~0..1: sharp crests, rounded valleys)
 	float mtnRidge( float x ) {
@@ -114,6 +151,7 @@ export const MOUNTAIN_GLSL = /* glsl */`
 	vec4 mtnLand( vec3 vd, float pix, float blur, vec3 bg ) {
 		float U = degrees( asin( clamp( vd.y, - 1.0, 1.0 ) ) );
 		if ( uMtn <= 0.0 || U > 5.0 || U < - 0.05 ) return vec4( bg, 0.0 );
+		if ( dayHorizon() ) return dayCoast( vd, max( pix, blur ), bg );
 		float A = degrees( atan( vd.z, vd.x ) );
 		// (the right-hand coast runs on past the right wall's line (behind it from the window: about +45 deg), so no
 		// open sea shows between it and the wall; past -180 the left headland's tail)

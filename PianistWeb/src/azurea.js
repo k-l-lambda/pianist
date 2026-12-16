@@ -402,6 +402,7 @@ function backdropMaterial( ocean, sky ) {
 		uSkyHor: { value: new THREE.Color( '#dfeaf2' ) }, uSkyZen: { value: new THREE.Color( '#3f7fb8' ) }, uSeaColor: { value: new THREE.Color( '#1d6480' ) },
 		uSeaExt: { value: new THREE.Vector3( 0.30, 0.055, 0.020 ) }, uSeaExtScale: { value: 1.0 }, uSeaVis: { value: 25 },
 		// (the procedural coast: src/azurea-mountains.js; on, its sunlight's gain, the land's visibility (km), village lights)
+		uDayHorizon: { value: grey }, uHorizonReady: { value: false },
 		uMtn: { value: 1 }, uMtnSun: { value: 1 }, uMtnVis: { value: 110 }, uMtnLights: { value: 0 },
 		// (the photo's grade: the sea tint and the hour's gain, on the photo's sea and land only. The procedural sky
 		// (src/sky.js) is the air's own colour: its exposure and saturation are its own, and a sea tint no longer
@@ -536,7 +537,7 @@ function backdropMaterial( ocean, sky ) {
 
 					// (the photo's own land only without the procedural coast, which replaces it)
 					landA = mt * ( 1.0 - skyMix ) * ( 1.0 - uMtn );
-					ph = uAtmosphere || uCloudsOnly ? mix( skyColor( vd, pix, 0.0, uAtmosphere ), ph, landA ) : photoSky( map, vd, 0.0 );
+					ph = uAtmosphere || uCloudsOnly ? mix( coastalSky( vd, pix, 0.0, uAtmosphere ), ph, landA ) : photoSky( map, vd, 0.0 );
 					// the coast (src/azurea-mountains.js) over it: the sun's disc hidden behind it too
 					vec4 mtn = mtnLand( vd, pix, 0.0, ph );
 					ph = mix( ph, mtn.rgb, uMtn ); landA = max( landA, mtn.a );
@@ -583,7 +584,7 @@ function backdropMaterial( ocean, sky ) {
 					// (what it mirrors: the photo's land (its matte), else the sky (src/sky.js), blurred by the spread: its
 					// stars and clouds softened)
 					float aM = textureLod( uMatte, uvM, 0.0 ).r * ( 1.0 - smoothstep( 0.78, 0.99, pow( eM, 0.7 ) ) ) * ( 1.0 - smoothstep( 0.0, ${ ( 22 * D ).toFixed( 6 ) }, outR ) ) * ( 1.0 - uMtn );
-					vec3 reflSky = uAtmosphere || uCloudsOnly ? mix( skyColor( rd, pix, spread, uAtmosphere ), phM, aM ) : photoSky( map, rd, lodR );
+					vec3 reflSky = uAtmosphere || uCloudsOnly ? mix( coastalSky( rd, pix, spread, uAtmosphere ), phM, aM ) : photoSky( map, rd, lodR );
 					// (the coast mirrored too, blurred by the slopes' spread)
 					reflSky = mix( reflSky, mtnLand( rd, pix, spread, reflSky ).rgb, uMtn );
 					float cosI = clamp( dot( - vd, nW ), 0.0, 1.0 );
@@ -601,6 +602,17 @@ function backdropMaterial( ocean, sky ) {
 					vec3 horizonDir = normalize( vec3( vd.x, 0.002, vd.z ) );
 					vec3 hz = uAtmosphere ? skyAir( horizonDir ).rgb : ( uCloudsOnly ? vec3( 0.0 ) : photoSky( map, horizonDir, 0.0 ) );
 					ph = ph * seaAirT + hz * ( 1.0 - seaAirT );
+					// In the daylight panorama the water between successive headlands recedes into
+					// the same blue haze as the cliffs. Fade it out towards the foreground ripples.
+					if ( dayHorizon() && uMtn > 0.0 ) {
+						float veil = ( 1.0 - smoothstep( 0.0, 0.115, dep ) ) * uMtn;
+						ph = mix( ph, vec3( 0.37, 0.68, 1.08 ) * uSkyExposure, 0.33 * veil );
+						// The near promontories extend below the far sea line and occlude its glints too.
+						if ( up > -0.07 ) {
+							vec4 shore = dayCoast( vd, pix, ph );
+							ph = mix( ph, shore.rgb, uMtn ); seaAirT *= 1.0 - shore.a;
+						}
+					}
 
 				}
 				diffuseColor.rgb *= ph;
@@ -2003,7 +2015,7 @@ export class Azurea {
 		this._loadTried = true;
 		const S = azureaStatus;
 		S.pack = 'waiting';
-		this._loadSky().catch( e => console.warn( `Azurea: the sky's mattes / moon: ${ e.message ?? e }` ) );
+		const skyReady = this._loadSky().catch( e => console.warn( `Azurea: the sky's mattes / moon: ${ e.message ?? e }` ) );
 		this.loading = ( async () => {
 
 			const buf = await prefetchAzurea();
@@ -2016,6 +2028,7 @@ export class Azurea {
 			addParallaxAll( pack, this.parallax );
 			await this.precompile?.( pack );
 			await this.precompile?.( this.scene );
+			await skyReady;		// capture reflections with the same horizon as the visible scene
 			this.group.add( pack );
 			this.pack = pack;
 			S.pack = 'ready';
@@ -2032,6 +2045,7 @@ export class Azurea {
 
 		const dir = packDir(), tl = new THREE.TextureLoader();
 		const tex = f => new Promise( ( ok, no ) => tl.load( new URL( f, dir ).href, ok, undefined, no ) );
+		const horizon = tex( 'day-horizon.webp' ).catch( () => { console.warn( 'Azurea: using the procedural coast' ); return null; } );
 		const res = await fetch( new URL( 'sky-matte.json', dir ) );
 		if ( ! res.ok ) throw new Error( `sky-matte.json: HTTP ${ res.status }` );
 		const meta = await res.json(), photos = {};
@@ -2050,6 +2064,14 @@ export class Azurea {
 		Object.assign( moon, { colorSpace: THREE.NoColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 } );		// (1024²: mipmapped, the disc ~20 px at a normal fov)
 		moon.needsUpdate = true;
 		this.sky.setMoonTexture( moon );
+		const atlas = await horizon;
+		if ( atlas ) {
+
+			const U = this.materials.backdrop.userData.u;
+			atlas.flipY = false; atlas.colorSpace = THREE.NoColorSpace; atlas.needsUpdate = true;
+			U.uDayHorizon.value = atlas; U.uHorizonReady.value = true;
+
+		}
 		this.skyPhotos = photos;
 		this.updateLights();
 
