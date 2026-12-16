@@ -109,7 +109,8 @@ export const AZUREA_PRESETS = {
 		wisps: 0, deckLights: 0.15, moonCore: 1, sunCore: 20, seaVis: 25, wind: 0.7, windDir: 90, gust: 0.25, gustScale: 50,
 		paws: 0.8, pawWind: 5, pawCover: 1, pawScale: 30, swell: 0.15, swellDir: 90, swellPeriod: 9,
 		outside: 'day', sun: 8.5, sunColor: '#fff7ed', sunAz: - 118, sunEl: 28, moon: false, disc: 1, glitter: 0.065, keySpec: 0.36,
-		sky: 1, skyExposure: 1.23, skySat: 0.92, skyRayH: 1.2, skyColor: '#9bd2ff', skyGain: 2.55, haze: 0.35, skyHue: 0,
+		// Match the lobby's blue sky at several elevations above the horizon, before ACES.
+		sky: 1, skyExposure: 1.23, skySat: 1.17, skyRayH: 1, skyColor: '#69baff', skyGain: 3.15, haze: 0.32, skyHue: 0.13,
 		clouds: 0.26, stars: 0, airglow: 0, tint: '#b9e6ff', mtnVis: 80, mtnSun: 0.27,
 		portal: 3.15, cove: 2.2, coveColor: '#fff0d0', led: 5.8, ledColor: '#ffcd9d', bottles: 1.75, chand: 0, chandColor: '#ffd9a8',
 		fillColor: '#e6eeff', fill: 1.12, chandFill: 1.45, lamps: 1.48, shades: 6.3, leafGlow: 5.8, barLight: 9.5,
