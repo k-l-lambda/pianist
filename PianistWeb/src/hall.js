@@ -21,6 +21,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxProjectUV } from './geometry.js';
 import { BERLIN, BERLIN_CHANDELIERS, berlinStatus, berlinToHall, loadBerlinHall, setBerlinChandelierMode, setBerlinLamps } from './berlinhall.js';
 import { addStageDoors } from './stagedoors.js';
+import { organPanelling } from './berlinwalls.js';
 
 // dimensions (m), hall frame; about 0.65 of the real hall
 export const HALL = {
@@ -68,9 +69,9 @@ export const BERLIN_PRESETS = {
 	// renders; less saturated, as ACES warms the ivory towards yellow); bloom (also in real time)
 	// over the lit bulbs only: the walls stay under ~1.6 in the HDR buffer, the organ's highlights
 	// ~3, the bulbs reach 7-10
-	'Spotlight': { key: 0, keyColor: '#fff1de', top: 1000, topColor: '#fff0dc', topAngle: 15, wash: 0.04, washColor: '#ffd9ad', house: 0.06, houseColor: '#ffc98a', lamps: 0.15, env: 0.12, exposure: 1.25 },
+	'Spotlight': { key: 0, keyColor: '#fff1de', top: 660, topColor: '#fff4e8', topAngle: 15, wash: 0.04, washColor: '#ffd9ad', house: 0.06, houseColor: '#ffc98a', lamps: 0.15, env: 0.12, exposure: 1.25, bloom: 0.055, bloomThreshold: 6 },
 	'Recital': { key: 900, keyColor: '#fff4e6', top: 420, topColor: '#ffeedd', topAngle: 24, wash: 2, washColor: '#ffe9d2', house: 0.3, houseColor: '#ffe6c6', lamps: 0.5, env: 0.1, exposure: 0.75, tone: 'ACES', saturation: 0.75, bloom: 0.3, bloomThreshold: 5.1 },
-	'House lights up': { key: 600, keyColor: '#fff4e6', top: 260, topColor: '#ffeedd', topAngle: 24, wash: 1.5, washColor: '#ffe9d2', house: 1, houseColor: '#ffeedd', lamps: 1, env: 0.15, exposure: 0.56, tone: 'ACES', saturation: 0.75, bloom: 0.3, bloomThreshold: 3.81 },
+	'House lights up': { key: 490, keyColor: '#fff7ee', top: 180, topColor: '#fff3e4', topAngle: 24, wash: 1.25, washColor: '#fff1df', house: 1, houseColor: '#fff3e6', lamps: 1, env: 0.21, exposure: 0.56, tone: 'ACES', saturation: 0.75, bloom: 0.17, bloomThreshold: 4.6 },
 	'Rehearsal': { key: 500, keyColor: '#ffffff', top: 250, topColor: '#fff8ee', topAngle: 26, wash: 5, washColor: '#f6f1e8', house: 0.6, houseColor: '#fff4e8', lamps: 0.3, env: 0.2, exposure: 0.62, tone: 'ACES', saturation: 0.7, bloom: 0.25, bloomThreshold: 4.22 },
 };
 const CHANDELIER_CD = 45;		// each chandelier's intensity (cd) at house = 1
@@ -233,6 +234,7 @@ export class ConcertHall {
 				setBerlinChandelierMode( g, this.mode );
 				if ( ! g ) { this.berlinLoading = false; this._shellChanged( false ); return; }
 				this.floor = await loadFloor( 'berlinhall/floor' );		// (before it shows: a script's first frame may walk on it)
+				organPanelling( g, this.baker );
 				this.stageDoors = addStageDoors( g, this.baker );		// (its stage doors real: before its shaders are compiled)
 				await this.stageDoors?.ready;		// (their corridor faces' textures: in a render's first frame)
 				// its presets and lights first (still hidden: berlinLoading), then its shaders compiled
@@ -1383,6 +1385,29 @@ export class ConcertHall {
 
 		this.highQuality = hq;
 		this.updateLights();
+
+	}
+
+	set capturing( on ) {
+
+		if ( ! this.berlin ) return;
+		const apron = this.berlin.userData.apron;
+		apron.enabled = ! on;
+		if ( on ) apron.uniforms.uMirrorOn.value = 0;
+
+	}
+
+	beforeRender( renderer, camera ) {
+
+		if ( ! this.berlinShown ) return;
+		const { apron, apronMeshes } = this.berlin.userData;
+		if ( ! this.highQuality || ! apronMeshes.length ) { apron.uniforms.uMirrorOn.value = 0; return; }
+		apron.update( renderer, this.scene, camera, apronMeshes, 0.45, cam => {
+
+			const frustum = new THREE.Frustum().setFromProjectionMatrix( new THREE.Matrix4().multiplyMatrices( cam.projectionMatrix, cam.matrixWorldInverse ) );
+			return frustum.intersectsBox( apronMeshes[ 0 ].geometry.boundingBox );
+
+		} );
 
 	}
 

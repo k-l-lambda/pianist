@@ -13,6 +13,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PlaneMirror, chainCompile } from './mirror.js';
+import { finishBerlinWalls } from './berlinwalls.js';
 import { CHANDELIER_PT_LOD, crystalInstances, crystalLayout, crystalMaterial, crystalMerged, crystalPTMaterial, frameGeometries } from './chandelier.js';
 
 export const BERLIN = {
@@ -25,13 +27,16 @@ export const BERLIN = {
 // per look (the packs' material extras): a varnish on the wooden floors and frames; gold leaf
 // less than a full metal (a full metal mirrors the dark hall and reads as black)
 const FINISH = {
-	stageFloor: { clearcoat: 0.35, clearcoatRoughness: 0.2 },
-	parquet: { clearcoat: 0.2, clearcoatRoughness: 0.35 },
-	parquetDark: { clearcoat: 0.2, clearcoatRoughness: 0.35 },
-	woodFrame: { clearcoat: 0.3, clearcoatRoughness: 0.3 },
+	stageFloor: { tint: '#817a74', roughness: 0.8, clearcoat: 0.84, clearcoatRoughness: 0.21 },
+	parquet: { tint: '#b7a99d', clearcoat: 0.48, clearcoatRoughness: 0.26 },
+	parquetDark: { clearcoat: 0.32, clearcoatRoughness: 0.3 },
+	woodFrame: { tint: '#ad8058', roughness: 0.76, clearcoat: 0.55, clearcoatRoughness: 0.2 },
+	velvet: { tint: '#ca9fa8' },
+	stagePanel: { tint: '#dfd9d4', clearcoat: 0.32, clearcoatRoughness: 0.29 },
+	ivory: { tint: '#e0dddc', roughness: 0.8, clearcoat: 0.16, clearcoatRoughness: 0.34 },
 	gilt: { metalness: 0.7 },
 	bust: { clearcoat: 0.2, clearcoatRoughness: 0.15 },		// the composers' marble busts: a faint polish
-	ivoryGilt: { metalness: 0.7 },
+	ivoryGilt: { metalness: 0.63, tint: '#d6d3d0' },
 };
 // the hall's chandeliers: two rows of seven over the stalls and the stage, their candle rings
 // (2.3 m across) at 10.2 m (measured in the packs' frame: x, y, z)
@@ -57,7 +62,7 @@ function addFloorDetail( material, tex, along, across ) {
 
 	const u = { uFloorDetail: { value: tex }, uFloorAlong: { value: along }, uFloorAcross: { value: across }, uFloorTile: { value: FLOOR_DETAIL.tile }, uFloorStrength: { value: FLOOR_DETAIL.strength } };
 	material.userData.floorDetail = u;
-	material.onBeforeCompile = shader => {
+	chainCompile( material, shader => {
 
 		Object.assign( shader.uniforms, u );
 		shader.vertexShader = shader.vertexShader
@@ -65,15 +70,30 @@ function addFloorDetail( material, tex, along, across ) {
 			.replace( '#include <project_vertex>', '#include <project_vertex>\nvFloorPos = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvFloorUp = normalize( mat3( modelMatrix ) * objectNormal ).y;' );
 		shader.fragmentShader = shader.fragmentShader
 			.replace( '#include <common>', '#include <common>\nuniform sampler2D uFloorDetail;\nuniform vec3 uFloorAlong, uFloorAcross;\nuniform float uFloorTile, uFloorStrength;\nvarying vec3 vFloorPos;\nvarying float vFloorUp;' )
+			// A staggered maple floor, not a repeated image of the whole stage. Keep the scan's
+			// actual panel breaks and vent locations. Filter the fine joints at grazing angles.
 			.replace( '#include <map_fragment>', `#include <map_fragment>
-			{
-				vec2 fuv = vec2( dot( vFloorPos, uFloorAlong ), dot( vFloorPos, uFloorAcross ) ) / uFloorTile;
-				float fd = texture2D( uFloorDetail, fuv ).r / 0.502;		// (about 1: 128 / 255)
-				diffuseColor.rgb *= mix( 1.0, fd, uFloorStrength * smoothstep( 0.7, 0.95, abs( vFloorUp ) ) );
-			}` );
+			vec2 boardPos = vec2( dot( vFloorPos, uFloorAlong ), dot( vFloorPos, uFloorAcross ) );
+			vec2 footprint = max( fwidth( boardPos ), vec2( 0.0001 ) );
+			float row = floor( boardPos.y / 0.137 );
+			float phase = fract( row * 0.618034 + 0.3 );
+			vec2 pitch = vec2( 1.85, 0.137 );
+			vec2 cell = boardPos / pitch + vec2( phase, 0.0 );
+			float board = fract( sin( dot( floor( cell ), vec2( 17.13, 73.57 ) ) ) * 3724.35 );
+			vec2 dist = ( 0.5 - abs( fract( cell ) - 0.5 ) ) * pitch;
+			vec2 edge = ( 1.0 - smoothstep( vec2( 0.0 ), footprint + 0.001, dist ) ) * 0.001 / ( footprint + 0.001 );
+			float horizontal = smoothstep( 0.7, 0.95, abs( vFloorUp ) );
+			float joint = max( edge.x, edge.y ) * horizontal;
+			float variation = ( board - 0.5 ) * horizontal * ( 1.0 - smoothstep( 0.018, 0.1, footprint.y ) );
+			vec2 fuv = boardPos / uFloorTile;
+			float grain = textureGrad( uFloorDetail, fuv + vec2( phase, board ), dFdx( fuv ), dFdy( fuv ) ).r / 0.502;
+			diffuseColor.rgb *= mix( 1.0, grain, uFloorStrength * horizontal ) * ( 1.0 - 0.75 * joint + 0.32 * variation );` )
+			.replace( '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+			roughnessFactor = clamp( roughnessFactor + 0.11 * variation + 0.28 * joint, 0.18, 1.0 );` )
+			.replace( '#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+			material.clearcoatRoughness += 0.09 * variation + 0.22 * joint;` );
 
-	};
-	material.customProgramCacheKey = () => 'berlinFloorDetail';
+	}, 'berlinFloorDetail' );
 	material.needsUpdate = true;
 
 }
@@ -100,6 +120,12 @@ function hallMaterial( m, anisotropy ) {
 		transparent: m.transparent, depthWrite: m.depthWrite, ...( m.userData.grille ? GRILLE_OFFSET : {} ),
 		clearcoat: f.clearcoat ?? 0, clearcoatRoughness: f.clearcoatRoughness ?? 0, side: m.userData.grille ? THREE.FrontSide : THREE.DoubleSide,
 	} );
+	if ( f.tint ) p.color.multiply( new THREE.Color( f.tint ) );
+	if ( f.roughness ) p.roughness *= f.roughness;
+	if ( look === 'stageFloor' ) p.normalScale.multiplyScalar( 0.55 );
+	if ( m.name === 'buehne-platten' ) p.color.set( '#b09b87' );		// pale riser faces under the maple nosings
+	if ( m.name === 'decke' || m.name === '2ter-oberrang' ) p.color.multiplyScalar( 0.72 );
+	if ( look === 'organ' ) { p.color.multiply( new THREE.Color( '#babec6' ) ); p.roughness *= 1.25; }
 	if ( m.sheen ) Object.assign( p, { sheen: m.sheen, sheenColor: m.sheenColor, sheenRoughness: m.sheenRoughness } );
 	for ( const t of [ p.map, p.normalMap, p.roughnessMap, p.emissiveMap ] ) if ( t ) t.anisotropy = anisotropy;
 	p.userData = { look, bust: !! m.userData.objectNormal, lamp: !! m.userData.lamp, lampGroup: m.userData.lamp ? LAMP_GROUP[ m.name.replace( /-near$/, '' ) ] ?? 'lamps' : null, grille: m.userData.grille ?? null, grain };
@@ -188,6 +214,9 @@ export function setBerlinLamps( group, { house, lamps, crystal = 1 } ) {
 		m.emissiveIntensity = LAMP_EMISSIVE[ m.userData.lampGroup ] * v;
 
 	}
+	// Warm incandescent lamps still give a little diffuse light at the low entrance
+	// setting. Fade continuously to black and keep the house and candle circuits separate.
+	group?.userData.wallWash?.value.set( 1.12 * Math.pow( lamps, 0.68 ), 0.61 * Math.pow( house, 0.68 ) );
 	const C = group?.userData.chandeliers;
 	if ( C ) C.crystal.userData.u.uLamp.value = CRYSTAL_GLOW * house * crystal;		// (`crystal`: the crystals' own glow over the room's light, the preset's 'crystal')
 
@@ -358,14 +387,48 @@ export async function loadBerlinHall( { toWorld, pianoZ, anisotropy = 8, rendere
 	}
 
 	const along = new THREE.Vector3( ...FLOOR_DETAIL.along ).transformDirection( M ), across = new THREE.Vector3( ...FLOOR_DETAIL.across ).transformDirection( M );
-	for ( const mat of parts.keys() ) if ( mat.userData.grain ) addFloorDetail( mat, mat.userData.grain, along, across );
 	const group = new THREE.Group();
 	group.name = 'berlinHall';
+	const apron = new PlaneMirror( new THREE.Plane( new THREE.Vector3( 0, 1, 0 ), 0 ), { blur: 0.9 } );
+	group.userData.apron = apron;
+	group.userData.apronMeshes = [];
 	group.userData.lamps = [ ...parts.keys() ].filter( m => m.userData.lamp );
 	for ( const [ mat, geos ] of parts ) {
 
 		const geo = mergeGeometries( geos, false );
 		geos.forEach( g => g.dispose() );
+		// Only the main deck is on y=0. Leave all the higher risers in the reflection,
+		// using the ordinary probe on them. Both draws share the pack's vertex buffers.
+		if ( mat.userData.grain && mat.name === 'buehnen-parkett-near' ) {
+
+			const y = geo.attributes.position, idx = geo.index.array, deck = [], rest = [];
+			for ( let i = 0; i < idx.length; i += 3 ) {
+
+				const a = idx[ i ], b = idx[ i + 1 ], c = idx[ i + 2 ];
+				const onDeck = Math.max( Math.abs( y.getY( a ) ), Math.abs( y.getY( b ) ), Math.abs( y.getY( c ) ) ) < 0.005;
+				( onDeck ? deck : rest ).push( a, b, c );
+
+			}
+			if ( deck.length ) {
+
+				const surface = new THREE.BufferGeometry();
+				for ( const [ k, attr ] of Object.entries( geo.attributes ) ) surface.setAttribute( k, attr );
+				surface.setIndex( deck ); geo.setIndex( rest );
+				const varnish = mat.clone();
+				varnish.userData = { look: 'stageFloor', grain: mat.userData.grain };
+				const bounds = new THREE.Box3(), corner = new THREE.Vector3();
+				for ( const i of deck ) bounds.expandByPoint( corner.fromBufferAttribute( y, i ) );
+				surface.boundingBox = bounds;
+				addFloorDetail( varnish, mat.userData.grain, along, across );
+				apron.addTo( varnish );
+				const floor = new THREE.Mesh( surface, varnish );
+				floor.name = 'berlinHall:apron'; floor.receiveShadow = true;
+				group.userData.apronMeshes.push( floor ); group.add( floor );
+
+			}
+
+		}
+		if ( mat.userData.grain ) addFloorDetail( mat, mat.userData.grain, along, across );
 		const mesh = new THREE.Mesh( geo, mat );
 		mesh.castShadow = ! mat.userData.lamp && ! mat.userData.grille;
 		mesh.userData.ptNoOccluder = ! mesh.castShadow;		// (the path tracer too: pathtracer.js withPTMaterials; the chandeliers round their own lights)
@@ -385,6 +448,7 @@ export async function loadBerlinHall( { toWorld, pianoZ, anisotropy = 8, rendere
 
 	}
 	await nextFrame();
+	finishBerlinWalls( group );
 	addChandeliers( group, M );
 	for ( const g of gltfs ) g.scene.traverse( o => o.geometry?.dispose() );		// (the materials' textures: now ours)
 	if ( renderer ) { berlinStatus.phase = 'upload'; await nextFrame(); await uploadTextures( group, renderer ); }

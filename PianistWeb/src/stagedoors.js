@@ -1,7 +1,7 @@
 // The Berlin hall's two stage doors made real: in the scan each is only painted on the stage's side
 // wall (a cream panelled leaf in a 3.6 cm reveal between two marble pilasters, beside the side
 // terraces, ~2.2 m from the back of the stage). Its painted leaf (the wall's two triangles) is cut
-// out and becomes a leaf on hinges, its faces the same texture, with lever handles; behind it a
+// out and becomes a leaf on hinges, with raised painted panels, walnut veneer and brass handles; behind it a
 // lined opening through the wall and a short corridor (warm, dim, a ceiling lamp) for a shot that
 // starts outside. The leaves swing into the hall (pushed open from the corridor), hinged on the
 // side towards the audience.
@@ -120,7 +120,10 @@ function corridorEnvironment() {
 			const du2 = Math.min( Math.abs( u - 0.02 ), 1 - Math.abs( u - 0.02 ) ) / 0.2;
 			const dv2 = ( v - 0.52 ) / 0.2;
 			const door2 = Math.exp( - ( du2 * du2 + dv2 * dv2 ) );
-			r += 0.75 * door2; g += 0.55 * door2; b += 0.35 * door2;
+			// The deep jamb cuts the doorway reflection into narrow vertical strips. Their
+			// bright edges stay legible along the curved lever and the lacquered mouldings.
+			const strip = ( Math.exp( - ( ( ( u - 0.18 ) / 0.021 ) ** 2 ) ) + Math.exp( - ( ( ( u - 0.78 ) / 0.028 ) ** 2 ) ) ) * Math.exp( - ( ( ( v - 0.56 ) / 0.22 ) ** 2 ) );
+			r += 0.75 * door2 + 1.35 * strip; g += 0.55 * door2 + 1.14 * strip; b += 0.35 * door2 + 0.93 * strip;
 			data[ i ] = r; data[ i + 1 ] = g; data[ i + 2 ] = b; data[ i + 3 ] = 1;
 
 		}
@@ -139,7 +142,7 @@ function outerLeafMaterial( baker, env ) {
 
 	const veneer = baker.doorWalnut();
 	return new THREE.MeshPhysicalMaterial( {
-		name: 'stageDoorOuter',
+		name: 'stageDoorOuter', color: '#d6d3d1',
 		map: veneer.map,
 		roughnessMap: veneer.roughnessMap,
 		normalMap: veneer.normalMap,
@@ -148,9 +151,11 @@ function outerLeafMaterial( baker, env ) {
 		metalness: 0,
 		// the varnish: a satin coat, its highlight across the mouldings' crests, reflecting the corridor
 		clearcoat: 1.0,
-		clearcoatRoughness: 0.12,
+		clearcoatRoughness: 0.16,
+		clearcoatNormalMap: veneer.normalMap,
+		clearcoatNormalScale: new THREE.Vector2( 0.28, 0.28 ),
 		envMap: env,
-		envMapIntensity: 0.85,
+		envMapIntensity: 1.08,
 	} );
 
 }
@@ -161,13 +166,13 @@ function doorMaterials( baker ) {
 	const env = corridorEnvironment();
 	return {
 		// the leaf's edges and the lining: the leaf's cream paint (the hall side of the scan)
-		paint: new THREE.MeshPhysicalMaterial( { color: '#d8ccb6', roughness: 0.45, clearcoat: 0.2, clearcoatRoughness: 0.4 } ),
+		paint: new THREE.MeshPhysicalMaterial( { color: '#bcab98', roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.34 } ),
 		// the edges of the wooden leaf (seen edge-on from the corridor, and from the hall)
 		edge: new THREE.MeshPhysicalMaterial( { color: '#5b3c26', roughness: 0.46, clearcoat: 0.7, clearcoatRoughness: 0.2, envMap: env, envMapIntensity: 0.6 } ),
 		// brass: a warm antique alloy, dark in itself (the corridor's light does the shining), satin on the
 		// rose and the key plate
-		handle: new THREE.MeshPhysicalMaterial( { name: 'stageDoorBrass', color: '#a8843f', metalness: 1, roughness: 0.22, envMap: env, envMapIntensity: 1.0 } ),
-		handleSatin: new THREE.MeshPhysicalMaterial( { name: 'stageDoorBrassSatin', color: '#8f7440', metalness: 1, roughness: 0.34, envMap: env, envMapIntensity: 0.8 } ),
+		handle: new THREE.MeshPhysicalMaterial( { name: 'stageDoorBrass', color: '#785320', metalness: 1, roughness: 0.145, envMap: env, envMapIntensity: 0.56 } ),
+		handleSatin: new THREE.MeshPhysicalMaterial( { name: 'stageDoorBrassSatin', color: '#674520', metalness: 1, roughness: 0.27, envMap: env, envMapIntensity: 0.51 } ),
 		dark: std( { color: '#211812', roughness: 0.75 } ),				// the keyholes' shadow
 		// the corridor: dimmed to ~60 % of the first version (its own glow; the lamp, which lights it in the path tracer)
 		wall:     std( { color: '#a8977e', roughness: 0.85, emissive: new THREE.Color( '#8a6a44' ), emissiveIntensity: 0.095 } ),
@@ -330,63 +335,55 @@ function buildDoor( name, s, leafTris, wallMaterial, M ) {
 	const Z = v => s * v;			// (the -z door: the +z one's mirror)
 	const zf = LEAF.z, zb = LEAF.z + WALL;
 
-	// the leaf: on its hinge (the side towards the audience, +x), its faces the painted one (cut from the
-	// wall: the same texture), front and back; its edges painted
+	// The pivot is on the hall-side edge of the hinge stile.
 	const hx = LEAF.x1 - GAP, pivot = new THREE.Group();
 	pivot.position.set( hx, 0, Z( zf ) );
 	root.add( pivot );
 	const lx0 = LEAF.x0 + GAP, ly0 = LEAF.y0 + GAP, ly1 = LEAF.y1 - GAP;
 	{
 
-		// the front: the cut triangles squeezed into the leaf's rectangle (less the gap), in the pivot's frame
-		const front = leafTris.clone(), P = front.attributes.position;
-		for ( let i = 0; i < P.count; ++ i ) {
+		if ( DOOR_FLAT ) {
 
-			const u = ( P.getX( i ) - LEAF.x0 ) / ( LEAF.x1 - LEAF.x0 ), v = ( P.getY( i ) - LEAF.y0 ) / ( LEAF.y1 - LEAF.y0 );
-			P.setXYZ( i, lx0 + u * ( hx - lx0 ) - hx, ly0 + v * ( ly1 - ly0 ), 0 );
+			// Keep the scan's original UVs on the flat interior comparison face.
+			const p = leafTris.attributes.position;
+			for ( let i = 0; i < p.count; ++ i ) {
 
-		}
-		P.needsUpdate = true;
-		mesh( front, wallMaterial, pivot );
-		// the back: the same, a leaf's thickness behind, facing the corridor
-		const back = front.clone(), B = back.attributes.position, N = back.attributes.normal;
-		for ( let i = 0; i < B.count; ++ i ) B.setZ( i, Z( THICK ) );
-		if ( N ) for ( let i = 0; i < N.count; ++ i ) N.setXYZ( i, - N.getX( i ), - N.getY( i ), - N.getZ( i ) );
-		for ( let i = 0; i < B.count; i += 3 ) for ( const a of Object.values( back.attributes ) ) {		// (wound the other way)
-
-			for ( let c = 0; c < a.itemSize; ++ c ) { const t = a.getComponent( i + 1, c ); a.setComponent( i + 1, c, a.getComponent( i + 2, c ) ); a.setComponent( i + 2, c, t ); }
-
-		}
-		// remap UVs on the back face to the leaf's 0..1 rectangle (the front's UVs are the wall atlas; the outer
-		// face gets its own texture, so its UVs should cover the full 0..1 of that texture)
-		{
-
-			const U = back.attributes.uv;
-			if ( U ) for ( let i = 0; i < U.count; ++ i ) {
-
-				const lx = lx0 - hx, lw = 0 - lx, ly = ly0, lh = ly1 - ly0;
-				const p = back.attributes.position;
-				const u = ( p.getX( i ) - lx ) / lw;
-				const v = ( p.getY( i ) - ly ) / lh;
-				U.setXY( i, v, u );		// (u up the leaf, as the panelled face's: the veneer's grain up the door)
+				const u = ( p.getX( i ) - LEAF.x0 ) / ( LEAF.x1 - LEAF.x0 );
+				const v = ( p.getY( i ) - LEAF.y0 ) / ( LEAF.y1 - LEAF.y0 );
+				p.setXYZ( i, ( 1 - u ) * ( lx0 - hx ), ly0 + v * ( ly1 - ly0 ), 0 );
 
 			}
-			if ( U ) U.needsUpdate = true;
+			mesh( leafTris, wallMaterial, pivot );
+			const back = new THREE.PlaneGeometry( hx - lx0, ly1 - ly0 );
+			const uv = back.attributes.uv;
+			for ( let i = 0; i < uv.count; ++ i ) uv.setXY( i, uv.getY( i ), s > 0 ? uv.getX( i ) : 1 - uv.getX( i ) );
+			if ( s < 0 ) back.rotateY( Math.PI );
+			mesh( back.translate( ( lx0 - hx ) / 2, ( ly0 + ly1 ) / 2, Z( THICK ) ), M.outerFace, pivot );
+
+		} else {
+
+			const outside = panelledFace( lx0 - hx, 0, ly0, ly1, s );
+			const inside = panelledFace( lx0 - hx, 0, ly0, ly1, - s );
+			mesh( outside, M.outerFace, pivot );
+			mesh( inside.translate( 0, 0, Z( THICK ) ), M.paint, pivot );
 
 		}
-		// (the veneer face: its panels and mouldings as geometry)
-		mesh( ! DOOR_FLAT ? panelledFace( lx0 - hx, 0, ly0, ly1, s ) : back, M.outerFace, pivot );
-		// the edges (a box a little inside the faces: no z-fight with them)
-		mesh( box( lx0 - hx, ly0, Z( 0.002 ), 0, ly1, Z( THICK - 0.002 ) ), M.edge, pivot );
+		// Only the four edges. The caps of a solid box would cover the recessed walnut
+		// fields with untextured edge paint, as the fields sit 8–10 mm behind the stiles.
+		const edges = box( lx0 - hx, ly0, 0, 0, ly1, Z( THICK ) );
+		edges.setIndex( new THREE.BufferAttribute( edges.index.array.slice( 0, 24 ), 1 ) ); // ±x and ±y faces
+		edges.clearGroups();
+		mesh( edges, M.edge, pivot );
 		// lever handles on both faces, at the free stile, 1.05 m up
 		const hy = FLOOR_Y + 1.05;
 		for ( const side of [ - 1, 1 ] ) {
 
-			const hxl = lx0 - hx + ( side > 0 && ! DOOR_FLAT ? 0.07 : 0.13 );
-
-			const zs = side < 0 ? Z( - 0.002 ) : Z( THICK + 0.002 ), out = side < 0 ? - s : s;
-			const rose = new THREE.CylinderGeometry( 0.026, 0.028, 0.012, 40 ).rotateX( Math.PI / 2 ).translate( hxl, hy, zs + out * 0.006 );
+			const hxl = lx0 - hx + ( DOOR_FLAT ? 0.13 : 0.07 );
+			const zs = side < 0 ? 0 : Z( THICK ), out = side < 0 ? - s : s;
+			const rose = new THREE.CylinderGeometry( 0.029, 0.031, 0.012, 40 ).rotateX( out * Math.PI / 2 ).translate( hxl, hy, zs + out * 0.006 );
 			mesh( rose, M.handleSatin, pivot );
+			mesh( new THREE.TorusGeometry( 0.026, 0.0026, 8, 40 ).translate( hxl, hy, zs + out * 0.012 ), M.handle, pivot );
+			mesh( new THREE.CylinderGeometry( 0.013, 0.018, 0.009, 32 ).rotateX( out * Math.PI / 2 ).translate( hxl, hy, zs + out * 0.016 ), M.handle, pivot );
 			const neck = new THREE.CylinderGeometry( 0.009, 0.009, 0.05, 20 ).rotateX( Math.PI / 2 ).translate( hxl, hy, zs + out * 0.03 );
 			mesh( neck, M.handle, pivot );
 			// the lever: towards the hinge, its end turned in a little (a flat-sided bar, not a rod)
@@ -395,8 +392,9 @@ function buildDoor( name, s, leafTris, wallMaterial, M ) {
 			// the key plate below the rose: an oval brass plate (a capsule flattened to 4 mm), its keyhole dark
 			const py = hy - 0.105;
 			mesh( new THREE.CapsuleGeometry( 0.0165, 0.03, 6, 16 ).scale( 1, 1, 0.12 ).translate( hxl, py, zs + out * 0.0055 ), M.handleSatin, pivot );
-			mesh( new THREE.CylinderGeometry( 0.0052, 0.0052, 0.0015, 16 ).rotateX( Math.PI / 2 ).translate( hxl, py + 0.007, zs + out * 0.0069 ), M.dark, pivot );
-			mesh( box( hxl - 0.0022, py - 0.004, 0, hxl + 0.0022, py + 0.006, out * 0.0018 ).translate( 0, 0, zs + out * 0.0064 ), M.dark, pivot );
+			mesh( new THREE.CapsuleGeometry( 0.014, 0.03, 6, 16 ).scale( 1, 1, 0.13 ).translate( hxl, py, zs + out * 0.007 ), M.handle, pivot );
+			mesh( new THREE.CylinderGeometry( 0.0052, 0.0052, 0.0015, 16 ).rotateX( Math.PI / 2 ).translate( hxl, py + 0.007, zs + out * 0.009 ), M.dark, pivot );
+			mesh( box( hxl - 0.0022, py - 0.009, 0, hxl + 0.0022, py + 0.006, out * 0.0018 ).translate( 0, 0, zs + out * 0.008 ), M.dark, pivot );
 
 		}
 
@@ -409,9 +407,16 @@ function buildDoor( name, s, leafTris, wallMaterial, M ) {
 		mesh( box( x0 - t, FLOOR_Y, Z( zf ), x0, y1 + t, Z( zb ) ), M.paint );
 		mesh( box( x1, FLOOR_Y, Z( zf ), x1 + t, y1 + t, Z( zb ) ), M.paint );
 		mesh( box( x0 - t, y1, Z( zf ), x1 + t, y1 + t, Z( zb ) ), M.paint );
-		mesh( box( x0, FLOOR_Y, Z( zf ), x1, y0, Z( zb ) ), M.skirting );		// the sill
-		// a stop moulding on the corridor's side, round the opening
-		mesh( box( x0, y1 - 0.02, Z( zb - 0.03 ), x1, y1, Z( zb ) ), M.paint );
+		mesh( box( x0, FLOOR_Y, Z( zf ), x1, y0, Z( zb ) ), M.skirting );
+		// Threshold wear strips and a stepped casing hide the plaster-to-lining joint.
+		for ( const z of [ zf + 0.068, zb - 0.025 ] ) mesh( box( x0, y0, Z( z ), x1, y0 + 0.002, Z( z + 0.016 ) ), M.handleSatin );
+		for ( const [ w, d ] of [ [ 0.074, 0.013 ], [ 0.05, 0.021 ], [ 0.018, 0.03 ] ] ) {
+
+			mesh( box( x0 - w, FLOOR_Y, Z( zb ), x0, y1 + w, Z( zb + d ) ), M.paint );
+			mesh( box( x1, FLOOR_Y, Z( zb ), x1 + w, y1 + w, Z( zb + d ) ), M.paint );
+			mesh( box( x0, y1, Z( zb ), x1, y1 + w, Z( zb + d ) ), M.paint );
+
+		}
 
 	}
 
@@ -445,7 +450,9 @@ function buildDoor( name, s, leafTris, wallMaterial, M ) {
 		// the lamp's own light: the corridor is outside the hall's lights and its probe, and the emissive alone
 		// lights nothing in the raster path, so the door's face would stay black there (the veneer and its
 		// mouldings read only with the lamp on them, as in the corridor's reference photograph)
-		const lamp = new THREE.PointLight( '#ffd2a0', 2.4, 0, 2 );
+		// No hard range cutoff: even the dim reflected corridor light needs to reach
+		// the terrace when the house is dark and the door swings open.
+		const lamp = new THREE.PointLight( '#fff0df', 3.6, 0, 2 );
 		lamp.name = `${ root.name }:lampLight`;
 		lamp.position.set( lx, y1 - 0.12, lz );
 		root.add( lamp );

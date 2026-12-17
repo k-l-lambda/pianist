@@ -446,9 +446,9 @@ export class TextureBaker {
 		// (a selected board: even in tone, the grain fine and straight; the varnish's sheen has to read
 		// across it, so the normal map is shallow and the albedo low in contrast)
 		return this.bake( 'doorWalnut', WOOD_GLSL, {
-			colBase: '#8a6145', colDark: '#855c40', colLate: '#7a5539', colGray: '#8a6145',
-			weathering: 0.0, crackAmount: 0.0, planks: 1, ringScale: 40.0, roughBase: 0.24, seed: 6.4, knots: 0.0, grainNoise: 0.22, poreAmount: 0.18,
-		}, { width: 2048, height: 1024, normalStrength: 0.4 } );
+			colBase: '#90694e', colDark: '#745139', colLate: '#684630', colGray: '#90694e',
+			weathering: 0.0, crackAmount: 0.0, planks: 1, ringScale: 65.0, roughBase: 0.24, seed: 6.4, knots: 0.0, grainNoise: 0.12, poreAmount: 0.38,
+		}, { width: 2048, height: 1024, normalStrength: 0.85 } );
 
 	}
 

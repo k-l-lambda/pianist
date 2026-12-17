@@ -243,7 +243,9 @@ const handheld = new HandheldMode( {
 			piano.group.updateMatrixWorld();
 			screenPlane.setFromNormalAndCoplanarPoint( _n.crossVectors( _x, R.up ).normalize(), R.origin ).applyMatrix4( piano.group.matrixWorld );
 			panel.envMap = probe.updateMirror( eye, screenPlane, [ piano.group ], { objects: opts.objects, size: MIRROR_SIZE } );
-			panel.envMapIntensity = MIRROR_GAIN;
+			// Berlin's illuminated galleries are much brighter than the studio probe. Keep the
+			// hall legible in the dark glass without turning the display into a brown light box.
+			panel.envMapIntensity = venue === hall && hall.berlinShown ? 0.85 : MIRROR_GAIN;
 			if ( RENDER ) blurMirror( panel );
 
 		} else probe.updateSpecular( ahead, piano ? [ piano.group ] : [], opts );
